@@ -52,11 +52,15 @@ export function objectiveFor(s) {
   if (s.escaped) return 'Out. The ferry is still at the pier.';
   if (locksOpened(s) === 3) return 'All three bolts are open. Push the door.';
   if (s.safeOpen && !s.dialBoltOpen) return 'The bolt key fits the lowest bolt.';
-  if (s.pageCleared && !s.safeOpen) return 'Set the safe rings by the evening routine.';
+  if (s.pageCleared && !s.safeOpen) {
+    return s.dial.every((d, i) => d === CHAIN.dialSolution[i])
+      ? 'The rings are set by the routine. The safe handle should turn.'
+      : 'Set the safe rings by the evening routine.';
+  }
   if (s.padlockOpen && !s.pageCleared) return 'The torn page is smudged. Something could lift the ink.';
   if (s.cashOpen && !s.padlockOpen) return 'The small key should fit the brass padlock.';
-  if (s.deskDrawerOpen && !s.cashOpen) return 'A torn hour and torn minutes. The cash drawer wants four digits.';
-  if (has(s, 'brassKey') && !s.deskDrawerOpen) return 'A brass key, still warm from the sun shaft.';
+  // Until the cash drawer opens, the standing objective holds; the message
+  // line carries the step-by-step guidance.
   return 'Find a way out before the last ferry.';
 }
 

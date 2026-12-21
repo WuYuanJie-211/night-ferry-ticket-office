@@ -46,11 +46,11 @@ export const ROOM = {
   window: { x: 44, y: 92, w: 392, h: 352 },
   poster: { x: 298, y: 268, w: 118, h: 162 },
   desk: { x: 196, y: 462, w: 300, h: 178 },
-  logbook: { x: 352, y: 428, w: 132, h: 52 },
+  logbook: { x: 372, y: 428, w: 120, h: 52 },
   deskDrawer: { x: 232, y: 516, w: 150, h: 62 },
-  plant: { x: 516, y: 470, w: 96, h: 170 },
+  plant: { x: 504, y: 470, w: 96, h: 170 },
   rug: { x: 286, y: 652, w: 470, h: 70 },
-  cashChest: { x: 566, y: 448, w: 216, h: 192 },
+  cashChest: { x: 606, y: 448, w: 196, h: 192 },
   safe: { x: 796, y: 416, w: 196, h: 224 },
   door: { x: 1012, y: 84, w: 232, h: 556 },
   lamp: { x: 640, y: 58, w: 54, h: 96 },
@@ -59,8 +59,8 @@ export const ROOM = {
   tideChart: { x: 612, y: 170, w: 150, h: 118 },
   calendar: { x: 786, y: 150, w: 104, h: 132 },
   coatHook: { x: 916, y: 140, w: 84, h: 190 },
-  crates: { x: 856, y: 560, w: 128, h: 80 },
-  mopBucket: { x: 452, y: 588, w: 62, h: 52 },
+  crates: { x: 824, y: 368, w: 120, h: 48 },
+  mopBucket: { x: 120, y: 588, w: 62, h: 52 },
 };
 
 // The clue chain, as constants the rules and the staging both read.
@@ -90,11 +90,11 @@ export const ITEMS = {
 // Clickable regions, in Tab order. rects are [x, y, w, h].
 export const HOTSPOTS = [
   { id: 'poster', label: 'Timetable poster', rect: [298, 268, 118, 162] },
-  { id: 'logbook', label: 'Open logbook', rect: [352, 428, 132, 52] },
+  { id: 'logbook', label: 'Open logbook', rect: [372, 428, 120, 52] },
   { id: 'deskDrawer', label: 'Desk drawer', rect: [232, 516, 150, 62] },
-  { id: 'plant', label: 'Fern in a rust pot', rect: [516, 470, 96, 170] },
+  { id: 'plant', label: 'Fern in a rust pot', rect: [504, 470, 96, 170] },
   { id: 'rug', label: 'Woven rug', rect: [286, 652, 470, 70] },
-  { id: 'cashKeypad', label: 'Cash drawer keypad', rect: [592, 500, 164, 118] },
+  { id: 'cashKeypad', label: 'Cash drawer keypad', rect: [632, 518, 114, 114] },
   { id: 'safeDial', label: 'Safe dial rings', rect: [816, 470, 156, 96] },
   { id: 'safeHandle', label: 'Safe handle', rect: [872, 580, 44, 34] },
   { id: 'lock1', label: 'Lock 1: brass padlock', rect: [1072, 128, 112, 92] },

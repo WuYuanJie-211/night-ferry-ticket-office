@@ -302,9 +302,9 @@ function drawDesk(ctx, s) {
   shadow(ctx, d.x + 6, d.y + d.h - 6, d.w, 10);
   box(ctx, d.x, d.y + 26, d.w, d.h - 26, P.wood, P.woodDark, 3);
   box(ctx, d.x - 8, d.y, d.w + 16, 28, '#8A6B4D', P.woodDark, 3); // counter
-  // brass nameplate
-  box(ctx, d.x + 92, d.y + 6, 116, 16, P.brass, P.brassDark, 1.5);
-  text(ctx, 'NIGHT FERRY', d.x + 150, d.y + 18, 'bold 11px Georgia, serif', '#4A3A14', 'center');
+  // brass nameplate, clear of the logbook
+  box(ctx, d.x + 56, d.y + 6, 112, 16, P.brass, P.brassDark, 1.5);
+  text(ctx, 'NIGHT FERRY', d.x + 112, d.y + 18, 'bold 11px Georgia, serif', '#4A3A14', 'center');
   // desk bell, left end
   ctx.fillStyle = P.brass;
   ctx.beginPath(); ctx.arc(d.x + 36, d.y - 2, 13, Math.PI, 0); ctx.fill();
@@ -344,8 +344,8 @@ function drawLogbook(ctx, s) {
   ctx.fillStyle = '#EDE4D0'; ctx.fill();
   ctx.strokeStyle = P.paperShade; ctx.stroke();
   if (has(s, 'page')) {
-    // the recovered page laid beside the book
-    const px = l.x + 66, py = l.y - 30;
+    // the recovered page laid beside the book, clear of the poster
+    const px = l.x + 50, py = l.y - 34;
     box(ctx, px, py, 66, 44, P.paper, P.paperShade, 1.5);
     if (s.pageCleared) {
       text(ctx, 'lamp 18:20', px + 6, py + 15, '10px Georgia, serif', P.ink);
@@ -490,11 +490,10 @@ function drawCashChest(ctx, s) {
   ctx.fillStyle = '#2A2418';
   ctx.beginPath(); ctx.arc(c.x + c.w / 2, c.y + 53, 4, 0, Math.PI * 2); ctx.fill();
   if (s.cashOpen) {
-    // open drawer with the two finds already taken
-    box(ctx, c.x + 14, c.y + 96, c.w - 28, 62, '#4A4F56', P.ironDark, 2);
-    box(ctx, c.x + 22, c.y + 104, c.w - 44, 46, '#5B6169', P.ironDark, 1.5);
-    text(ctx, 'open — emptied', c.x + c.w / 2, c.y + 132, 'italic 13px Georgia, serif', '#D8DDE2', 'center');
-    drawKeypadGrid(ctx, c.x + 40, c.y + 164, s, false);
+    // open drawer slot above a dim, spent keypad — all inside the chest
+    box(ctx, c.x + 14, c.y + 40, c.w - 28, 18, '#4A4F56', P.ironDark, 2);
+    text(ctx, 'open — emptied', c.x + c.w / 2, c.y + 54, 'italic 12px Georgia, serif', '#D8DDE2', 'center');
+    drawKeypadGrid(ctx, c.x + 26, c.y + 92, s, false, true);
   } else {
     drawKeypadGrid(ctx, c.x + 26, c.y + 70, s, true);
   }
@@ -502,8 +501,8 @@ function drawCashChest(ctx, s) {
 
 // 3×4 cream backlit keypad, digits legible at 1280px. Returns nothing;
 // keypad.js owns the hit geometry for presses.
-export function drawKeypadGrid(ctx, x, y, s, lit) {
-  const kw = 34, kh = 24, gap = 6;
+export function drawKeypadGrid(ctx, x, y, s, lit, compact = false) {
+  const kw = 34, kh = compact ? 20 : 24, gap = compact ? 4 : 6;
   const dim = s.elapsed < s.keypadDimUntil;
   // display
   const dw = kw * 3 + gap * 2;
@@ -516,7 +515,7 @@ export function drawKeypadGrid(ctx, x, y, s, lit) {
     const ky = y + Math.floor(i / 3) * (kh + gap);
     const pressed = s.press && s.press.id === `cashKey-${lab}` && s.elapsed - s.press.at < 0.18;
     box(ctx, kx, ky + (pressed ? 2 : 0), kw, kh, lit ? '#F2ECE0' : '#CFC8B8', '#8A8272', 1.5);
-    text(ctx, lab, kx + kw / 2, ky + (pressed ? 2 : 0) + 17, 'bold 15px "Courier New", monospace', '#33302A', 'center');
+    text(ctx, lab, kx + kw / 2, ky + (pressed ? 2 : 0) + (compact ? 15 : 17), 'bold 15px "Courier New", monospace', '#33302A', 'center');
   });
 }
 
@@ -536,6 +535,11 @@ function drawSafe(ctx, s) {
     box(ctx, wx, wy + 38, 44, 30, d === CHAIN.dialSolution[i] ? '#F7DFA8' : '#20261F', '#10130F', 2);
     text(ctx, d === null ? '—' : String(d), wx + 22, wy + 61, 'bold 20px "Courier New", monospace', d === CHAIN.dialSolution[i] ? '#4A3A14' : '#B8E6A0', 'center');
   });
+  if (s.safeOpen) {
+    // the opened cavity sits behind the rings, which stay readable
+    box(ctx, f.x + 24, f.y + 122, f.w - 48, 62, '#2E3438', '#1C2023', 2);
+    text(ctx, 'open — empty', f.x + f.w / 2, f.y + 176, 'italic 12px Georgia, serif', '#C9CFD4', 'center');
+  }
   // brass three-ring dial
   const cx = f.x + f.w / 2, cy = f.y + 152;
   [40, 30, 20].forEach((r, i) => {
@@ -555,10 +559,6 @@ function drawSafe(ctx, s) {
   // handle, highlighted when the rings are set
   const ready = s.dial.every((d, i) => d === CHAIN.dialSolution[i]);
   box(ctx, cx - 22, f.y + 196, 44, 16, ready && !s.safeOpen ? P.ferryLit : P.brass, P.brassDark, 2);
-  if (s.safeOpen) {
-    box(ctx, f.x + 26, f.y + 120, f.w - 52, 60, '#2E3438', '#1C2023', 2);
-    text(ctx, 'open — empty', cx, f.y + 154, 'italic 12px Georgia, serif', '#C9CFD4', 'center');
-  }
 }
 
 function drawGlyph(ctx, glyph, x, y) {
@@ -579,17 +579,18 @@ function drawGlyph(ctx, glyph, x, y) {
 }
 
 function drawCrates(ctx) {
+  // stacked on top of the safe, clear of the dial and the door
   const c = ROOM.crates;
-  box(ctx, c.x, c.y + 34, 76, 46, '#9A7A52', P.woodDark, 2);
-  box(ctx, c.x + 44, c.y, 70, 42, '#8A6B4D', P.woodDark, 2);
+  box(ctx, c.x, c.y + 20, 72, 28, '#9A7A52', P.woodDark, 2);
+  box(ctx, c.x + 48, c.y, 66, 26, '#8A6B4D', P.woodDark, 2);
   ctx.strokeStyle = P.woodDark; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(c.x, c.y + 34); ctx.lineTo(c.x + 76, c.y + 80); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(c.x + 44, c.y); ctx.lineTo(c.x + 114, c.y + 42); ctx.stroke();
-  text(ctx, 'FRAGILE', c.x + 79, c.y + 26, 'bold 10px Georgia, serif', '#4A3A24', 'center');
-  // coiled rope on top
+  ctx.beginPath(); ctx.moveTo(c.x, c.y + 20); ctx.lineTo(c.x + 72, c.y + 48); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c.x + 48, c.y); ctx.lineTo(c.x + 114, c.y + 26); ctx.stroke();
+  text(ctx, 'FRAGILE', c.x + 81, c.y + 17, 'bold 10px Georgia, serif', '#4A3A24', 'center');
+  // coiled rope beside the crates
   ctx.strokeStyle = '#B49B68'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(c.x + 24, c.y + 28, 12, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(c.x + 24, c.y + 28, 6, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(c.x + 24, c.y + 12, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(c.x + 24, c.y + 12, 5, 0, Math.PI * 2); ctx.stroke();
 }
 
 function drawDoor(ctx, s) {
@@ -704,7 +705,7 @@ function drawFocusRing(ctx, id) {
   const rects = {
     poster: ROOM.poster, logbook: ROOM.logbook, deskDrawer: ROOM.deskDrawer,
     plant: ROOM.plant, rug: ROOM.rug,
-    cashKeypad: { x: 592, y: 500, w: 164, h: 118 },
+    cashKeypad: { x: 632, y: 518, w: 114, h: 114 },
     safeDial: { x: 816, y: 470, w: 156, h: 96 },
     safeHandle: { x: 872, y: 580, w: 44, h: 34 },
     lock1: { x: 1072, y: 128, w: 112, h: 92 },

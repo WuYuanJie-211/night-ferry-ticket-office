@@ -1,0 +1,8 @@
+out/
+out2/
+rehearsal/
+output/
+__pycache__/
+*.pyc
+*.png.bak
+node_modules/

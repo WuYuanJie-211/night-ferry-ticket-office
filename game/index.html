@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Night Ferry Ticket Office — Note in the Logbook's Smudge</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #2E2A22;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #game {
+    width: min(100vw, 160vh);
+    aspect-ratio: 1280 / 800;
+    display: block;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.55);
+    outline: none;
+  }
+  #status {
+    position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="800" tabindex="0"
+  aria-label="The Night Ferry Ticket Office: a one-room escape game. The last boat leaves at 21:—."></canvas>
+<div id="status" role="status" aria-live="polite"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

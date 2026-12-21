@@ -9,7 +9,7 @@ export const PALETTE = {
   wallShade: '#B49B68',
   floor: '#8A6B4D',
   plank: '#6F5339',
-  shadow: 'rgba(52,54,58,0.30)',
+  shadow: 'rgba(44,56,50,0.30)',
   glass: '#B8D6D2',
   sea: '#7E9C9B',
   seaDeep: '#5F7F7E',
@@ -64,8 +64,9 @@ export const ROOM = {
 };
 
 // The clue chain, as constants the rules and the staging both read.
-// Poster hour 21 + stub minutes :10 -> keypad code 2110.
-// Routine card lamp 4 / bell 7 / gate 2, ordered by the cleared logbook page.
+// Poster hour 21 + stub minutes :10 -> cash keypad code 2110.
+// Routine card gives digits per glyph, scrambled (bell 7, gate 2, lamp 4);
+// the cleared logbook page gives the turn order (lamp, bell, gate).
 export const CHAIN = {
   posterHour: '21',
   stubMinutes: '10',
@@ -98,8 +99,9 @@ export const HOTSPOTS = [
   { id: 'safeDial', label: 'Safe dial rings', rect: [816, 470, 156, 96] },
   { id: 'safeHandle', label: 'Safe handle', rect: [872, 580, 44, 34] },
   { id: 'lock1', label: 'Lock 1: brass padlock', rect: [1072, 128, 112, 92] },
-  { id: 'doorKeypad', label: 'Lock 2: door keypad', rect: [1064, 292, 128, 128] },
-  { id: 'lock3', label: 'Lock 3: dial bolt', rect: [1072, 462, 112, 92] },
+  { id: 'lock2', label: 'Lock 2: keyed bolt', rect: [1064, 292, 128, 128] },
+  { id: 'doorDial', label: 'Lock 3: door dial rings', rect: [1072, 490, 112, 54] },
+  { id: 'lock3', label: 'Lock 3: dial bolt pull', rect: [1072, 544, 112, 30] },
   { id: 'door', label: 'Exit door', rect: [1012, 84, 232, 556] },
-  { id: 'hint', label: 'Hint', rect: [1136, 64, 116, 36] },
+  { id: 'hint', label: 'Hint', rect: [1124, 62, 144, 48] },
 ];

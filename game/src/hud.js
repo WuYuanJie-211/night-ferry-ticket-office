@@ -25,11 +25,12 @@ function text(ctx, str, x, y, font, fill, align = 'left') {
 
 export function drawHud(ctx, s, view) {
   drawTopBar(ctx, s);
+  if (s.escaped) drawSettlement(ctx, s);
   drawHintButton(ctx, s, view);
   drawMessage(ctx, s);
+  drawHintText(ctx, s);
   drawInventory(ctx, s);
   drawPickupFlight(ctx, s);
-  if (s.escaped) drawSettlement(ctx, s);
 }
 
 function drawTopBar(ctx, s) {
@@ -45,7 +46,7 @@ function drawTopBar(ctx, s) {
   // objective, top-centre serif
   text(ctx, objectiveFor(s), 640, 37, 'italic 19px Georgia, serif', P.paper, 'center');
   // padlock pips + counter, top-right
-  const locks = [s.padlockOpen, s.doorBoltOpen, s.dialBoltOpen];
+  const locks = [s.padlockOpen, s.boltOpen, s.dialBoltOpen];
   locks.forEach((open, i) => {
     const x = 1086 + i * 34, y = 14;
     ctx.strokeStyle = open ? '#9FD08A' : P.brass;
@@ -62,16 +63,29 @@ function drawTopBar(ctx, s) {
 
 function drawHintButton(ctx, s, view) {
   if (!hintVisible(s)) return;
-  const x = 1136, y = 64, w = 116, h = 36;
-  roundRect(ctx, x, y, w, h, 8);
-  ctx.fillStyle = view.focusId === 'hint' ? '#F2C98A' : P.paper;
+  const x = 1124, y = 62, w = 144, h = 48;
+  roundRect(ctx, x, y, w, h, 24);
+  ctx.fillStyle = view.focusId === 'hint' ? P.ferryLit : P.timerAmber;
   ctx.fill();
-  ctx.strokeStyle = P.brassDark; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, 'Hint  (H)', x + w / 2, y + 24, 'bold 16px Georgia, serif', '#4A3A14', 'center');
+  ctx.strokeStyle = P.brassDark; ctx.lineWidth = 2.5; ctx.stroke();
+  text(ctx, 'HINT (H)', x + w / 2, y + 31, 'bold 19px Georgia, serif', '#2A2418', 'center');
 }
 
+// A taken hint stays on screen under the objective until the next state
+// change clears it, so it can be read at leisure.
+function drawHintText(ctx, s) {
+  if (!s.hintText || s.escaped) return;
+  ctx.font = 'italic 16px Georgia, serif';
+  const w = Math.min(920, ctx.measureText(s.hintText).width + 36);
+  roundRect(ctx, 640 - w / 2, 102, w, 32, 8);
+  ctx.fillStyle = 'rgba(247,223,168,0.95)'; ctx.fill();
+  ctx.strokeStyle = P.brassDark; ctx.lineWidth = 1.5; ctx.stroke();
+  text(ctx, s.hintText, 640, 124, 'italic 16px Georgia, serif', '#4A3A14', 'center');
+}
+
+// The message line sits beneath the objective, clear of the rug.
 function drawMessage(ctx, s) {
-  if (!s.message) return;
+  if (!s.message || s.escaped) return;
   const age = s.elapsed - s.messageAt;
   const alpha = age > 9 ? Math.max(0, 1 - (age - 9) / 2) : 1;
   if (alpha <= 0) return;
@@ -79,10 +93,10 @@ function drawMessage(ctx, s) {
   ctx.globalAlpha = alpha;
   ctx.font = '17px Georgia, serif';
   const w = Math.min(920, ctx.measureText(s.message).width + 36);
-  roundRect(ctx, 640 - w / 2, 694, w, 34, 8);
+  roundRect(ctx, 640 - w / 2, 64, w, 34, 8);
   ctx.fillStyle = 'rgba(38,41,46,0.88)'; ctx.fill();
   ctx.strokeStyle = P.brass; ctx.lineWidth = 1.5; ctx.stroke();
-  text(ctx, s.message, 640, 717, '17px Georgia, serif', P.paper, 'center');
+  text(ctx, s.message, 640, 87, '17px Georgia, serif', P.paper, 'center');
   ctx.restore();
 }
 
@@ -145,10 +159,20 @@ export function drawItemGlyph(ctx, item, x, y) {
       ctx.beginPath(); ctx.moveTo(-6, -5 + i * 6); ctx.lineTo(6, -5 + i * 6); ctx.stroke();
     }
   } else if (glyph === 'card') {
-    ctx.fillStyle = '#E8D9B0'; ctx.fillRect(-13, -9, 26, 18);
-    ctx.strokeStyle = 'rgba(58,54,48,0.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(-13, -9, 26, 18);
-    ctx.fillStyle = P.ink; ctx.font = 'bold 10px "Courier New", monospace'; ctx.textAlign = 'center';
-    ctx.fillText('4·7·2', 0, 4);
+    // the routine card: three scrambled glyph rows (bell 7, gate 2,
+    // lamp 4) — values without order, never a ready-made 4-7-2
+    ctx.fillStyle = '#E8D9B0'; ctx.fillRect(-17, -12, 34, 24);
+    ctx.strokeStyle = 'rgba(58,54,48,0.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(-17, -12, 34, 24);
+    const rows = [['bell', '7'], ['gate', '2'], ['lamp', '4']];
+    rows.forEach(([g, d], i) => {
+      const ry = -7 + i * 7;
+      ctx.strokeStyle = P.brassDark; ctx.fillStyle = P.brassDark; ctx.lineWidth = 1.4;
+      if (g === 'lamp') { ctx.beginPath(); ctx.arc(-9, ry, 2.4, 0, Math.PI * 2); ctx.fill(); }
+      else if (g === 'bell') { ctx.beginPath(); ctx.arc(-9, ry + 1, 3, Math.PI, 0); ctx.fill(); }
+      else ctx.strokeRect(-12, ry - 2.5, 6, 5);
+      ctx.fillStyle = P.ink; ctx.font = 'bold 8px "Courier New", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(d, 5, ry + 2.5);
+    });
   } else if (glyph === 'ribbon') {
     ctx.strokeStyle = '#33302A'; ctx.lineWidth = 5;
     ctx.beginPath();
@@ -182,30 +206,19 @@ function drawPickupFlight(ctx, s) {
   ctx.restore();
 }
 
+// Settlement: a slim strip under the top bar — the room, the open door
+// and the inventory all stay visible behind it.
 function drawSettlement(ctx, s) {
   const st = settlementStats(s);
-  ctx.fillStyle = 'rgba(38,41,46,0.55)';
-  ctx.fillRect(0, 0, 1280, 736);
-  const x = 340, y = 196, w = 600, h = 330;
-  roundRect(ctx, x, y, w, h, 16);
-  ctx.fillStyle = P.paper; ctx.fill();
-  ctx.strokeStyle = P.brassDark; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, 'ESCAPED — the ferry is still at the pier', 640, y + 52, 'bold 26px Georgia, serif', P.rustDark, 'center');
-  text(ctx, 'The Night Ferry Ticket Office', 640, y + 80, 'italic 16px Georgia, serif', '#6B6252', 'center');
-  const cols = [
-    [st.time, 'escape time'],
-    [`${st.locks}/3`, 'locks opened'],
-    [String(st.hints), st.hints === 1 ? 'hint used' : 'hints used'],
-    [String(st.wrongTries), 'wrong tries'],
-  ];
-  cols.forEach(([big, label], i) => {
-    const cx = x + 88 + i * 142;
-    text(ctx, big, cx, y + 178, 'bold 52px "Courier New", monospace', P.ink, 'center');
-    text(ctx, label, cx, y + 204, '14px Georgia, serif', '#6B6252', 'center');
-  });
-  text(ctx, `${st.itemsFound} finds · poster 21 + stub :10 · lamp · bell · gate`, 640, y + 244, '15px Georgia, serif', P.ink, 'center');
-  roundRect(ctx, 540, y + 264, 200, 44, 10);
+  const y = ROOM.hudHeight;
+  ctx.fillStyle = 'rgba(38,41,46,0.94)';
+  ctx.fillRect(0, y, 1280, 54);
+  ctx.fillStyle = P.brass;
+  ctx.fillRect(0, y + 52, 1280, 2);
+  const hintWord = st.hints === 1 ? 'hint' : 'hints';
+  text(ctx, `ESCAPED · ${st.time} · ${st.locks}/3 locks · ${st.hints} ${hintWord} · ${st.wrongTries} wrong tries`, 24, y + 37, 'bold 24px Georgia, serif', P.paper, 'left');
+  roundRect(ctx, 1064, y + 9, 192, 36, 9);
   ctx.fillStyle = P.door; ctx.fill();
-  ctx.strokeStyle = P.doorDark; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, 'Play again  (R)', 640, y + 293, 'bold 18px Georgia, serif', P.paper, 'center');
+  ctx.strokeStyle = P.brass; ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, 'Play again  (R)', 1160, y + 33, 'bold 16px Georgia, serif', P.paper, 'center');
 }

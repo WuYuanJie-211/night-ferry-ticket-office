@@ -3,15 +3,20 @@
 // action functions and advancing the engine clock between them, so every
 // number on screen (timer, locks, inventory, wrong tries) is engine-true.
 
-import { createState, advance, activate, pressDigit, cycleDial, useHint } from './state.js';
+import { createState, advance, activate, pressDigit, cycleDial, cycleDoorDial, useHint } from './state.js';
 
 function typeCode(s, code) {
   for (const d of code) pressDigit(s, d);
 }
 
 function setRing(s, ring, value) {
-  // cycle from unset (null -> 0 on first up-click) up to the target digit
+  // cycle from unset (null -> 0 on first up-click) up to the target digit;
+  // rings are set in logbook order, as the keeper's order requires
   for (let i = 0; i <= value; i++) cycleDial(s, ring, 1);
+}
+
+function setDoorRing(s, ring, value) {
+  for (let i = 0; i <= value; i++) cycleDoorDial(s, ring, 1);
 }
 
 // The shared run prefix: fern -> brass key -> desk drawer -> three finds.
@@ -46,35 +51,39 @@ export function stageKeypad() {
   return s; // elapsed 130
 }
 
-// 3-dial: page cleared, rings set 4-7-2, safe not yet opened; the player
-// stalls on the door keypad long enough for the hint to appear. t=4:38.
+// 3-dial: page cleared, safe rings set 4-7-2 in order, handle not yet
+// pulled. The player stalls, takes the hint, stalls again — at t=4:38 the
+// hint text and the amber HINT pill are both on screen.
 export function stageDial() {
   const s = stageKeypad();
-  advance(s, 20);
+  advance(s, 12);
   activate(s, 'logbook'); // ink ribbon lifts the smudge
-  advance(s, 22);
+  advance(s, 8);
   setRing(s, 0, 4);
-  advance(s, 6);
+  advance(s, 4);
   setRing(s, 1, 7);
-  advance(s, 6);
-  setRing(s, 2, 2);
-  advance(s, 78); // stall: hint button appears
+  advance(s, 4);
+  setRing(s, 2, 2); // elapsed 158, rings set by the routine
+  advance(s, 60); // stall: the hint button appears
   useHint(s); // the one hint the settlement will count
-  advance(s, 16);
+  advance(s, 60); // stall again: the pill returns, hint text still up
   return s; // elapsed 278
 }
 
-// 4-escaped: safe -> bolt key, door keypad 2110, last bolt, out. t=6:05.
+// 4-escaped: safe -> bolt key -> Lock 2 -> door dial 4-7-2 -> Lock 3 -> out.
 export function stageEscaped() {
   const s = stageDial();
   advance(s, 12);
   activate(s, 'safeHandle');
   advance(s, 14);
-  activate(s, 'doorKeypad');
-  typeCode(s, '2110');
+  activate(s, 'lock2'); // bolt key draws the keyed bolt, dial unpins
   advance(s, 18);
-  activate(s, 'lock3');
-  advance(s, 43);
+  setDoorRing(s, 0, 4);
+  setDoorRing(s, 1, 7);
+  setDoorRing(s, 2, 2);
+  advance(s, 20);
+  activate(s, 'lock3'); // dial bolt draws
+  advance(s, 23);
   activate(s, 'door'); // the clock stops on the threshold: 6:05
   return s; // elapsed 365
 }

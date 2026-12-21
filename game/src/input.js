@@ -3,8 +3,8 @@
 // visible Tab focus ring so the whole chain is playable by keyboard alone.
 
 import { HOTSPOTS, VIEW } from './config.js';
-import { activate, pressDigit, closeKeypad, cycleDial, selectItem, hintVisible } from './state.js';
-import { cashKeyAt, doorKeyAt, pressKeyLabel, handleDialClick } from './keypad.js';
+import { activate, pressDigit, closeKeypad, cycleDial, cycleDoorDial, selectItem, hintVisible } from './state.js';
+import { cashKeyAt, pressKeyLabel, handleDialClick, handleDoorDialClick } from './keypad.js';
 import { inventorySlotRect } from './hud.js';
 import { playSound } from './sound.js';
 
@@ -45,7 +45,7 @@ export function createInput(canvas, s, hooks) {
   function onPointer(e) {
     const { x, y } = toGame(e);
     if (s.escaped) {
-      if (x >= 540 && x < 740 && y >= 460 && y < 504) hooks.onRestart?.();
+      if (x >= 1064 && x < 1256 && y >= 67 && y < 103) hooks.onRestart?.();
       return;
     }
     const item = inventoryAt(x, y);
@@ -54,12 +54,10 @@ export function createInput(canvas, s, hooks) {
       const lab = cashKeyAt(x, y);
       if (lab) { act(pressKeyLabel(s, lab)); return; }
     }
-    if (s.keypadTarget === 'door') {
-      const lab = doorKeyAt(x, y);
-      if (lab) { act(pressKeyLabel(s, lab)); return; }
-    }
     const dial = handleDialClick(s, x, y);
     if (dial) { act(dial); return; }
+    const doorDial = handleDoorDialClick(s, x, y);
+    if (doorDial) { act(doorDial); return; }
     const id = hotspotAt(x, y);
     if (id) {
       view.focusId = id;
@@ -96,10 +94,16 @@ export function createInput(canvas, s, hooks) {
     if (e.key === 'h' || e.key === 'H') { act(activate(s, 'hint')); return; }
     if (/^[0-9]$/.test(e.key) && s.keypadTarget) { act(pressDigit(s, e.key)); return; }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      // Arrows cycle the focused safe ring (or the first unset ring).
-      const ring = view.focusId === 'safeDial' ? 0 : s.dial.findIndex((d) => d === null);
+      // Arrows cycle a ring on the focused dial (or the first unset safe
+      // ring); the keeper's order still applies.
       const dir = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : -1;
-      act(cycleDial(s, ring < 0 ? 2 : ring, dir));
+      if (view.focusId === 'doorDial') {
+        const ring = s.doorDial.findIndex((d) => d === null);
+        act(cycleDoorDial(s, ring < 0 ? 2 : ring, dir));
+      } else {
+        const ring = view.focusId === 'safeDial' ? 0 : s.dial.findIndex((d) => d === null);
+        act(cycleDial(s, ring < 0 ? 2 : ring, dir));
+      }
     }
   }
 

@@ -14,14 +14,17 @@ export function createState() {
     deskDrawerOpen: false,
     cashOpen: false,
     cashLockedOut: false,
-    keypadTarget: null, // 'cash' | 'door' | null
+    keypadTarget: null, // 'cash' | null — the cash drawer holds the only keypad
     keypadEntry: '',
-    wrongTries: 0,
+    cashWrongTries: 0,
     padlockOpen: false, // Lock 1
-    doorBoltOpen: false, // Lock 2
-    dialBoltOpen: false, // Lock 3
+    boltOpen: false, // Lock 2: keyed bolt, opened by the safe's bolt key
+    dialBoltOpen: false, // Lock 3: door dial bolt, rings set 4-7-2 in order
     pageCleared: false, // ink ribbon used on the logbook page
-    dial: [null, null, null], // lamp / bell / gate windows, null = unset
+    dial: [null, null, null], // safe lamp / bell / gate windows, null = unset
+    doorDial: [null, null, null], // door dial windows, same glyphs
+    doorDialWrongPulls: 0,
+    doorDialLockedOut: false,
     safeOpen: false,
     escaped: false,
     hintsUsed: 0,
@@ -36,7 +39,7 @@ export function createState() {
 }
 
 export function locksOpened(s) {
-  return (s.padlockOpen ? 1 : 0) + (s.doorBoltOpen ? 1 : 0) + (s.dialBoltOpen ? 1 : 0);
+  return (s.padlockOpen ? 1 : 0) + (s.boltOpen ? 1 : 0) + (s.dialBoltOpen ? 1 : 0);
 }
 
 export function has(s, item) {
@@ -51,11 +54,19 @@ export function formatClock(seconds) {
 export function objectiveFor(s) {
   if (s.escaped) return 'Out. The ferry is still at the pier.';
   if (locksOpened(s) === 3) return 'All three bolts are open. Push the door.';
-  if (s.safeOpen && !s.dialBoltOpen) return 'The bolt key fits the lowest bolt.';
+  // Guard: Lock 3 open before Lock 2 cannot happen (the dial is pinned
+  // until the bolt key turns), but the objective must never regress.
+  if (s.dialBoltOpen && !s.boltOpen) return 'The keyed bolt still holds — Lock 2 wants the bolt key.';
+  if (s.boltOpen && !s.dialBoltOpen) {
+    return doorDialReady(s)
+      ? 'The door rings are set. Draw the dial bolt.'
+      : 'The bolt key freed the door dial. Set its rings by the routine.';
+  }
+  if (s.safeOpen && !s.boltOpen) return 'The bolt key fits the keyed bolt — Lock 2.';
   if (s.pageCleared && !s.safeOpen) {
-    return s.dial.every((d, i) => d === CHAIN.dialSolution[i])
+    return dialReady(s)
       ? 'The rings are set by the routine. The safe handle should turn.'
-      : 'Set the safe rings by the evening routine.';
+      : 'Set the safe rings in the logbook order.';
   }
   if (s.padlockOpen && !s.pageCleared) return 'The torn page is smudged. Something could lift the ink.';
   if (s.cashOpen && !s.padlockOpen) return 'The small key should fit the brass padlock.';
@@ -69,15 +80,27 @@ export function hintVisible(s) {
   return !s.escaped && s.elapsed - s.lastChangeAt >= CHAIN.hintStallSeconds;
 }
 
+// The hint ladder mirrors objectiveFor's priorities, so the hint never
+// contradicts the objective line in any reachable state.
 export function stallHint(s) {
   if (!s.potSearched) return 'Sunlight catches something small under the fern leaves.';
   if (!s.deskDrawerOpen) return 'The brass key looks desk-drawer sized.';
   if (!s.cashOpen) return 'One number is torn in two places: the poster kept the hour, the stub kept the minutes.';
+  if (s.pageCleared && !s.safeOpen) {
+    return dialReady(s)
+      ? 'The rings are set. Turn the safe handle.'
+      : 'The card scrambles the glyphs; the page keeps the order — lamp, bell, gate.';
+  }
+  if (s.safeOpen && !s.boltOpen) return 'The safe held a bolt key. Lock 2 is a keyed bolt.';
+  if (s.boltOpen && !s.dialBoltOpen) {
+    return doorDialReady(s)
+      ? 'The door rings are set. Draw the dial bolt.'
+      : 'The bolt key freed the dial — set its rings in the logbook order.';
+  }
   if (!s.padlockOpen) return 'The cash drawer held a key. The top bolt is a padlock.';
   if (!s.pageCleared) return 'An ink ribbon can lift a smudge when it is pressed, not typed.';
-  if (!s.safeOpen) return 'The routine runs lamp, then bell, then gate — set the rings in that order.';
-  if (!s.doorBoltOpen) return 'The door keypad asks for the same four digits as the cash drawer.';
-  if (!s.dialBoltOpen) return 'The safe held the last bolt key.';
+  if (!s.boltOpen) return 'The safe held a bolt key. Lock 2 is a keyed bolt.';
+  if (!s.dialBoltOpen) return 'Set the door rings in the logbook order, then draw the bolt.';
   return 'The door is only held by habit now. Push it.';
 }
 
@@ -178,12 +201,57 @@ export function openPadlock(s) {
   return { ok: true, sound: 'clunk' };
 }
 
-export function openDialBolt(s) {
-  if (s.dialBoltOpen) return refuse(s, 'The lowest bolt is already drawn.');
-  if (!has(s, 'boltKey')) return refuse(s, 'The lowest bolt turns only with the safe\'s key.');
+export function openBoltLock(s) {
+  if (s.boltOpen) return refuse(s, 'The keyed bolt is already drawn.');
+  if (!has(s, 'boltKey')) return refuse(s, 'A keyed bolt with a deep keyway. It wants the safe\'s key.');
+  s.boltOpen = true;
+  changed(s);
+  say(s, 'The bolt key turns. Lock 2 of 3 is open, and the dial unpins.');
+  s.stage = 'lock2';
+  return { ok: true, sound: 'clunk' };
+}
+
+export function doorDialReady(s) {
+  return s.doorDial.every((d, i) => d === CHAIN.dialSolution[i]);
+}
+
+// Door dial rings obey the same keeper's order as the safe rings, and the
+// whole mechanism stays pinned until the bolt key opens Lock 2. No ring
+// turn ever reveals whether a digit is right.
+export function cycleDoorDial(s, ring, dir = 1) {
+  if (s.dialBoltOpen) return refuse(s, 'The dial bolt is drawn; the rings spin free.');
+  if (!s.boltOpen) return refuse(s, 'The dial is pinned until the bolt key turns.');
+  if (s.doorDialLockedOut) return refuse(s, 'The dial has seized for this shift.');
+  for (let j = 0; j < ring; j++) {
+    if (s.doorDial[j] === null) {
+      return refuse(s, `The ${CHAIN.dialGlyphs[ring]} ring will not turn yet — the keeper's order holds it.`);
+    }
+  }
+  const cur = s.doorDial[ring];
+  const next = cur === null ? (dir > 0 ? 0 : 9) : (cur + dir + 10) % 10;
+  s.doorDial[ring] = next;
+  changed(s);
+  say(s, `The ${CHAIN.dialGlyphs[ring]} ring turns to ${next}.`);
+  return { ok: true, sound: 'click' };
+}
+
+export function pullDialBolt(s) {
+  if (s.dialBoltOpen) return refuse(s, 'The dial bolt is already drawn.');
+  if (!s.boltOpen) return refuse(s, 'The dial is pinned until the bolt key turns.');
+  if (s.doorDialLockedOut) return refuse(s, 'The dial has seized for this shift.');
+  if (!doorDialReady(s)) {
+    s.doorDialWrongPulls += 1;
+    if (s.doorDialWrongPulls >= CHAIN.maxWrongTries) {
+      s.doorDialLockedOut = true;
+      say(s, 'Thirty wrong pulls. The dial seizes for the shift.');
+    } else {
+      say(s, 'The bolt clunks and holds. The rings are not set by the routine.');
+    }
+    return { ok: false, sound: 'clunk' };
+  }
   s.dialBoltOpen = true;
   changed(s);
-  say(s, 'The bolt key turns. Lock 3 of 3 is open.');
+  say(s, 'The dial bolt draws back. Lock 3 of 3 is open.');
   s.stage = 'lock3';
   return { ok: true, sound: 'clunk' };
 }
@@ -202,15 +270,12 @@ export function pushDoor(s) {
 
 // --- keypad -----------------------------------------------------------------
 
-export function openKeypad(s, target) {
-  if (target === 'cash') {
-    if (s.cashOpen) return refuse(s, 'The cash drawer stands open.');
-    if (s.cashLockedOut) return refuse(s, 'The keypad has given up on you for this shift.');
-  }
-  if (target === 'door' && s.doorBoltOpen) return refuse(s, 'The door keypad bolt is already open.');
-  s.keypadTarget = target;
+export function openKeypad(s) {
+  if (s.cashOpen) return refuse(s, 'The cash drawer stands open.');
+  if (s.cashLockedOut) return refuse(s, 'The keypad has given up on you for this shift.');
+  s.keypadTarget = 'cash';
   s.keypadEntry = '';
-  say(s, target === 'cash' ? 'Four digits. The display waits.' : 'The door keypad wants four digits.');
+  say(s, 'Four digits. The display waits.');
   return { ok: true, sound: 'click' };
 }
 
@@ -221,6 +286,8 @@ export function closeKeypad(s) {
 
 export function pressDigit(s, digit) {
   if (!s.keypadTarget) return { ok: false, sound: 'refuse' };
+  // While the display dims after a wrong code, presses are ignored outright.
+  if (s.elapsed < s.keypadDimUntil) return { ok: false, sound: 'refuse' };
   if (s.keypadEntry.length >= 4) return { ok: false, sound: 'refuse' };
   s.keypadEntry += String(digit);
   if (s.keypadEntry.length === 4) return submitKeypad(s);
@@ -228,29 +295,21 @@ export function pressDigit(s, digit) {
 }
 
 export function submitKeypad(s) {
-  const target = s.keypadTarget;
   const entry = s.keypadEntry;
   s.keypadEntry = '';
   if (entry === CHAIN.keypadCode) {
     changed(s);
-    if (target === 'cash') {
-      s.cashOpen = true;
-      s.keypadTarget = null;
-      give(s, 'padlockKey', 674, 560);
-      give(s, 'ribbon', 694, 570);
-      say(s, 'The cash drawer slides open: a padlock key and an ink ribbon.');
-      s.stage = 'cash';
-    } else {
-      s.doorBoltOpen = true;
-      s.keypadTarget = null;
-      say(s, 'The middle bolt draws back. Lock 2 of 3 is open.');
-      s.stage = 'lock2';
-    }
+    s.cashOpen = true;
+    s.keypadTarget = null;
+    give(s, 'padlockKey', 674, 560);
+    give(s, 'ribbon', 694, 570);
+    say(s, 'The cash drawer slides open: a padlock key and an ink ribbon.');
+    s.stage = 'cash';
     return { ok: true, sound: 'chime' };
   }
-  s.wrongTries += 1;
+  s.cashWrongTries += 1;
   s.keypadDimUntil = s.elapsed + 0.4;
-  if (target === 'cash' && s.wrongTries >= CHAIN.maxWrongTries) {
+  if (s.cashWrongTries >= CHAIN.maxWrongTries) {
     s.cashLockedOut = true;
     s.keypadTarget = null;
     say(s, 'Thirty wrong tries. The keypad locks itself for the shift.');
@@ -262,18 +321,22 @@ export function submitKeypad(s) {
 
 // --- safe dial ---------------------------------------------------------------
 
+// Every ring turn gives identical feedback — same click, same wording —
+// whether the digit is right or wrong. Correctness is revealed only by
+// pulling the handle with all three rings set. Rings turn in the logbook
+// order: a later ring refuses until its predecessor shows a digit.
 export function cycleDial(s, ring, dir = 1) {
   if (s.safeOpen) return refuse(s, 'The safe is open; the rings spin free.');
+  for (let j = 0; j < ring; j++) {
+    if (s.dial[j] === null) {
+      return refuse(s, `The ${CHAIN.dialGlyphs[ring]} ring will not turn yet — the keeper's order holds it.`);
+    }
+  }
   const cur = s.dial[ring];
   const next = cur === null ? (dir > 0 ? 0 : 9) : (cur + dir + 10) % 10;
   s.dial[ring] = next;
   changed(s);
-  const glyph = CHAIN.dialGlyphs[ring];
-  if (next === CHAIN.dialSolution[ring]) {
-    say(s, `The ${glyph} ring snaps home: ${next}.`);
-    return { ok: true, sound: 'snap' };
-  }
-  say(s, `The ${glyph} ring turns to ${next}.`);
+  say(s, `The ${CHAIN.dialGlyphs[ring]} ring turns to ${next}.`);
   return { ok: true, sound: 'click' };
 }
 
@@ -283,7 +346,13 @@ export function dialReady(s) {
 
 export function openSafe(s) {
   if (s.safeOpen) return refuse(s, 'The safe stands open and empty.');
-  if (!dialReady(s)) return refuse(s, 'The handle refuses. The rings are not set by the routine.');
+  if (!s.pageCleared) {
+    return refuse(s, 'The handle turns a little, then holds. The keeper\'s routine is still smudged.');
+  }
+  if (!dialReady(s)) {
+    say(s, 'The handle clunks and stops. The rings are not set by the routine.');
+    return { ok: false, sound: 'clunk' };
+  }
   s.safeOpen = true;
   give(s, 'boltKey', 894, 520);
   say(s, 'The safe opens on one thing: the last bolt key.');
@@ -296,8 +365,11 @@ export function openSafe(s) {
 export function useHint(s) {
   if (!hintVisible(s)) return refuse(s, 'No hint yet — the room expects you to look a little longer.');
   s.hintsUsed += 1;
-  s.hintText = stallHint(s);
-  say(s, s.hintText);
+  const text = stallHint(s);
+  // Taking a hint counts as a change: the button hides until the next
+  // 60s stall, so repeated clicks cannot inflate the hint count.
+  changed(s);
+  s.hintText = text;
   return { ok: true, sound: 'soft' };
 }
 
@@ -310,10 +382,10 @@ const WRONG_USE = {
   brassKey: 'The brass key fits a desk-sized lock, not this.',
   stub: 'The stub is evidence, not a tool. ":10", and the hour torn off.',
   page: 'The page only needs reading — once the smudge is lifted.',
-  card: 'Lamp 4, bell 7, gate 2. The order column is smudged.',
+  card: 'Bell 7 · gate 2 · lamp 4. "Set in the order the logbook keeps them."',
   padlockKey: 'This small key is cut for a padlock shackle.',
   ribbon: 'The ribbon lifts ink from paper. It does nothing here.',
-  boltKey: 'The bolt key turns one bolt: the lowest.',
+  boltKey: 'The bolt key turns one bolt: the keyed one — Lock 2.',
 };
 
 export function useSelectedOn(s, target) {
@@ -322,7 +394,7 @@ export function useSelectedOn(s, target) {
   if (item === 'brassKey' && target === 'deskDrawer') return openDeskDrawer(s);
   if (item === 'ribbon' && (target === 'logbook' || target === 'page')) return useRibbonOnPage(s);
   if (item === 'padlockKey' && target === 'lock1') return openPadlock(s);
-  if (item === 'boltKey' && target === 'lock3') return openDialBolt(s);
+  if (item === 'boltKey' && target === 'lock2') return openBoltLock(s);
   return refuse(s, WRONG_USE[item] ?? 'That does not belong there.');
 }
 
@@ -341,11 +413,13 @@ export function activate(s, id) {
     case 'deskDrawer': return openDeskDrawer(s);
     case 'plant': return searchPot(s);
     case 'rug': return searchRug(s);
-    case 'cashKeypad': return openKeypad(s, 'cash');
+    case 'cashKeypad': return openKeypad(s);
+    case 'safeDial': { const r = s.dial.findIndex((d) => d === null); return cycleDial(s, r < 0 ? 2 : r, 1); }
     case 'safeHandle': return openSafe(s);
+    case 'doorDial': { const r = s.doorDial.findIndex((d) => d === null); return cycleDoorDial(s, r < 0 ? 2 : r, 1); }
     case 'lock1': return openPadlock(s);
-    case 'doorKeypad': return openKeypad(s, 'door');
-    case 'lock3': return openDialBolt(s);
+    case 'lock2': return openBoltLock(s);
+    case 'lock3': return pullDialBolt(s);
     case 'door': return pushDoor(s);
     case 'hint': return useHint(s);
     default: return refuse(s, 'Nothing to do there.');
@@ -358,7 +432,7 @@ export function settlementStats(s) {
     seconds: Math.floor(s.elapsed),
     locks: locksOpened(s),
     hints: s.hintsUsed,
-    wrongTries: s.wrongTries,
+    wrongTries: s.cashWrongTries + s.doorDialWrongPulls,
     itemsFound: s.inventory.length,
   };
 }

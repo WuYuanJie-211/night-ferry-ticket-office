@@ -51,7 +51,6 @@ export function playSound(kind) {
   try {
     switch (kind) {
       case 'click': tone(1400, 0.05, 'square', 0.05); noiseBurst(0.03, 0.08, 4000); break;
-      case 'snap': tone(900, 0.06, 'square', 0.09, 500); noiseBurst(0.04, 0.12, 3000); break;
       case 'clunk': tone(160, 0.16, 'sine', 0.22, 70); noiseBurst(0.09, 0.14, 900); break;
       case 'pickup': tone(660, 0.09, 'sine', 0.10, 990); break;
       case 'chime': tone(880, 0.22, 'sine', 0.12); setTimeout(() => tone(1318, 0.3, 'sine', 0.10), 90); break;

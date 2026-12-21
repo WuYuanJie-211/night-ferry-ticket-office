@@ -7,7 +7,7 @@
 // reads exactly the files this repository holds. It never writes into the
 // repository itself, and every output file is left mode 0644.
 
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -57,7 +57,7 @@ function measureCaps(dir: string): string[] {
     const files = listFiles(gameDir);
     let bytes = 0;
     for (const rel of files) bytes += statSync(join(gameDir, rel)).size;
-    if (files.length > 993) notes.push(`game/ holds ${files.length} files (max 993 entries with directories)`);
+    if (files.length > 993) notes.push(`game/ holds ${files.length} files (max 993)`);
     if (bytes > 50331648) notes.push(`game/ weighs ${bytes} bytes (max 50331648)`);
     for (const rel of files) {
       if (Buffer.byteLength(`game/${rel}`) > 1000) notes.push(`game/${rel}: path over 1000 bytes`);
@@ -84,6 +84,10 @@ function measureCaps(dir: string): string[] {
 
 function main(): void {
   mkdirSync(outRoot, { recursive: true });
+  // Clear the mirrored trees first so a dirty output directory cannot leak
+  // stale files into the dossier. Removal stays inside the output root.
+  rmSync(join(outRoot, 'game'), { recursive: true, force: true });
+  rmSync(join(outRoot, 'screenshots'), { recursive: true, force: true });
   mirrorTree(join(repoRoot, 'game'), join(outRoot, 'game'));
   mkdirSync(join(outRoot, 'screenshots'), { recursive: true });
   if (existsSync(join(repoRoot, 'screenshots'))) {

@@ -33,7 +33,6 @@ function shadow(ctx, x, y, w, h) {
 
 export function drawRoom(ctx, s, view) {
   drawWallAndFloor(ctx);
-  drawSunShaft(ctx);
   drawWindow(ctx, s);
   drawPoster(ctx);
   drawTideChart(ctx);
@@ -43,6 +42,7 @@ export function drawRoom(ctx, s, view) {
   drawHangingLamp(ctx);
   drawCoat(ctx);
   drawDesk(ctx, s);
+  drawSunShaft(ctx);
   drawPlant(ctx, s);
   drawMopBucket(ctx);
   drawRug(ctx);
@@ -75,28 +75,21 @@ function drawWallAndFloor(ctx) {
   }
   // wet grey-green shadow wash on the right half
   const wash = ctx.createLinearGradient(620, 0, 1280, 0);
-  wash.addColorStop(0, 'rgba(52,54,58,0)');
-  wash.addColorStop(1, 'rgba(52,54,58,0.16)');
+  wash.addColorStop(0, 'rgba(44,56,50,0)');
+  wash.addColorStop(1, 'rgba(44,56,50,0.16)');
   rect(ctx, 620, 0, 660, 736, wash);
 }
 
+// One narrow sun shaft from the window, falling across poster and desk.
 function drawSunShaft(ctx) {
   ctx.save();
-  ctx.globalAlpha = 0.20;
+  ctx.globalAlpha = 0.13;
   ctx.fillStyle = '#F2C98A';
   ctx.beginPath();
-  ctx.moveTo(60, 110);
-  ctx.lineTo(430, 110);
-  ctx.lineTo(760, 736);
-  ctx.lineTo(330, 736);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalAlpha = 0.12;
-  ctx.beginPath();
-  ctx.moveTo(60, 300);
-  ctx.lineTo(430, 300);
-  ctx.lineTo(700, 736);
-  ctx.lineTo(430, 736);
+  ctx.moveTo(300, 106);
+  ctx.lineTo(420, 106);
+  ctx.lineTo(560, 640);
+  ctx.lineTo(390, 640);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
@@ -165,17 +158,26 @@ function drawPoster(ctx) {
   ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
   ctx.rotate(-0.02);
   ctx.translate(-p.w / 2, -p.h / 2);
-  // ragged right edge: the minutes are torn off
+  // jagged tear: the right edge holds until the 21: row, then a torn
+  // bite cuts through that row and takes the bottom corner with it
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(p.w - 14, 0);
-  ctx.lineTo(p.w - 6, 22); ctx.lineTo(p.w - 16, 44); ctx.lineTo(p.w - 5, 70);
-  ctx.lineTo(p.w - 15, 96); ctx.lineTo(p.w - 6, 122); ctx.lineTo(p.w - 13, 144);
-  ctx.lineTo(p.w - 10, p.h);
+  ctx.lineTo(p.w - 10, 0);
+  ctx.lineTo(p.w - 4, 26); ctx.lineTo(p.w - 12, 52); ctx.lineTo(p.w - 5, 80);
+  ctx.lineTo(p.w - 11, 106); ctx.lineTo(p.w - 6, 124);
+  ctx.lineTo(p.w - 34, 133); ctx.lineTo(p.w - 18, 144); ctx.lineTo(p.w - 42, 152);
+  ctx.lineTo(p.w - 26, p.h);
   ctx.lineTo(0, p.h);
   ctx.closePath();
   ctx.fillStyle = P.paper; ctx.fill();
   ctx.strokeStyle = P.paperShade; ctx.lineWidth = 2; ctx.stroke();
+  // pale torn fibres along the bite, paper-coloured, not a strip
+  ctx.strokeStyle = 'rgba(226,216,196,0.9)'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(p.w - 6, 124);
+  ctx.lineTo(p.w - 34, 133); ctx.lineTo(p.w - 18, 144); ctx.lineTo(p.w - 42, 152);
+  ctx.lineTo(p.w - 26, p.h);
+  ctx.stroke();
   // tape
   rect(ctx, 8, -6, 30, 12, 'rgba(224,200,140,0.75)');
   rect(ctx, p.w - 44, -6, 30, 12, 'rgba(224,200,140,0.75)');
@@ -193,9 +195,10 @@ function drawPoster(ctx) {
 
 function drawTideChart(ctx) {
   const t = ROOM.tideChart;
-  box(ctx, t.x, t.y, t.w, t.h, P.paper, P.paperShade, 2);
-  text(ctx, 'TIDE TABLE', t.x + 10, t.y + 20, 'bold 13px Georgia, serif', P.ink);
-  ctx.strokeStyle = P.seaDeep; ctx.lineWidth = 2.5;
+  // wall-toned paper: a decoy, quieter than the torn poster
+  box(ctx, t.x, t.y, t.w, t.h, '#E6D9BC', P.paperShade, 2);
+  text(ctx, 'TIDE TABLE', t.x + 10, t.y + 20, 'bold 13px Georgia, serif', '#6B6252');
+  ctx.strokeStyle = '#7A8B84'; ctx.lineWidth = 2.5;
   ctx.beginPath();
   for (let i = 0; i <= 24; i++) {
     const x = t.x + 10 + i * 5.4;
@@ -207,15 +210,16 @@ function drawTideChart(ctx) {
   for (let i = 0; i < 3; i++) {
     ctx.beginPath(); ctx.moveTo(t.x + 10, t.y + 84 + i * 11); ctx.lineTo(t.x + t.w - 12, t.y + 84 + i * 11); ctx.stroke();
   }
-  text(ctx, 'high 21:05', t.x + 10, t.y + t.h - 6, '11px "Courier New", monospace', P.seaDeep);
+  text(ctx, 'high water at dusk', t.x + 10, t.y + t.h - 6, 'italic 11px Georgia, serif', '#6B6252');
 }
 
 function drawCalendar(ctx) {
   const c = ROOM.calendar;
-  box(ctx, c.x, c.y, c.w, c.h, P.paper, P.paperShade, 2);
-  rect(ctx, c.x, c.y, c.w, 26, P.rust);
-  text(ctx, 'DEC', c.x + c.w / 2, c.y + 19, 'bold 15px Georgia, serif', P.paper, 'center');
-  ctx.fillStyle = P.ink;
+  // wall-toned paper, like the tide chart: the poster stays the bright sheet
+  box(ctx, c.x, c.y, c.w, c.h, '#E6D9BC', P.paperShade, 2);
+  rect(ctx, c.x, c.y, c.w, 26, P.wallShade);
+  text(ctx, 'DEC', c.x + c.w / 2, c.y + 19, 'bold 15px Georgia, serif', '#4A3A14', 'center');
+  ctx.fillStyle = '#6B6252';
   ctx.font = '11px "Courier New", monospace';
   ctx.textAlign = 'center';
   for (let r = 0; r < 4; r++) {
@@ -225,14 +229,14 @@ function drawCalendar(ctx) {
       ctx.fillText(String(d), c.x + 12 + col * 13.5, c.y + 48 + r * 17);
     }
   }
-  ctx.strokeStyle = P.rustDark; ctx.lineWidth = 2;
+  ctx.strokeStyle = '#8A6B4D'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(c.x + 12 + 1 * 13.5, c.y + 44 + 3 * 17, 8, 0, Math.PI * 2); ctx.stroke();
 }
 
 function drawTicketRack(ctx) {
   const r = ROOM.ticketRack;
   box(ctx, r.x, r.y, r.w, r.h, P.woodDark, '#3E2C18', 2);
-  const cols = ['#E8D9B0', '#D9C8E8', '#B8D6C9', '#F0C9A8', '#C9D6E8', '#E8B8B8'];
+  const cols = ['#D8C9A8', '#CFC4D4', '#BFCFC4', '#D8C4AC', '#C4CED8', '#D4BDBD'];
   for (let row = 0; row < 2; row++) {
     for (let i = 0; i < 6; i++) {
       const x = r.x + 8 + i * 18, y = r.y + 10 + row * 40;
@@ -302,9 +306,9 @@ function drawDesk(ctx, s) {
   shadow(ctx, d.x + 6, d.y + d.h - 6, d.w, 10);
   box(ctx, d.x, d.y + 26, d.w, d.h - 26, P.wood, P.woodDark, 3);
   box(ctx, d.x - 8, d.y, d.w + 16, 28, '#8A6B4D', P.woodDark, 3); // counter
-  // brass nameplate, clear of the logbook
-  box(ctx, d.x + 56, d.y + 6, 112, 16, P.brass, P.brassDark, 1.5);
-  text(ctx, 'NIGHT FERRY', d.x + 112, d.y + 18, 'bold 11px Georgia, serif', '#4A3A14', 'center');
+  // brass nameplate on the desk front, clear of the logbook and the scrap
+  box(ctx, d.x + 56, d.y + 34, 112, 16, P.brass, P.brassDark, 1.5);
+  text(ctx, 'NIGHT FERRY', d.x + 112, d.y + 46, 'bold 11px Georgia, serif', '#4A3A14', 'center');
   // desk bell, left end
   ctx.fillStyle = P.brass;
   ctx.beginPath(); ctx.arc(d.x + 36, d.y - 2, 13, Math.PI, 0); ctx.fill();
@@ -344,21 +348,24 @@ function drawLogbook(ctx, s) {
   ctx.fillStyle = '#EDE4D0'; ctx.fill();
   ctx.strokeStyle = P.paperShade; ctx.stroke();
   if (has(s, 'page')) {
-    // the recovered page laid beside the book, clear of the poster
-    const px = l.x + 50, py = l.y - 34;
-    box(ctx, px, py, 66, 44, P.paper, P.paperShade, 1.5);
+    // the recovered page lying on the counter left of the book, clear of
+    // the poster above, the nameplate below and the book itself, so both
+    // smudged lines read cleanly at full size
+    const px = 300, py = 442;
+    box(ctx, px + 3, py + 3, 66, 40, P.shadow, null, 0);
+    box(ctx, px, py, 66, 40, P.paper, P.paperShade, 1.5);
     if (s.pageCleared) {
-      text(ctx, 'lamp 18:20', px + 6, py + 15, '10px Georgia, serif', P.ink);
-      text(ctx, 'bell 19:00', px + 6, py + 27, '10px Georgia, serif', P.ink);
-      text(ctx, 'gate 19:30', px + 6, py + 39, '10px Georgia, serif', P.ink);
+      text(ctx, 'lamp 18:20', px + 6, py + 12, '10px Georgia, serif', P.ink);
+      text(ctx, 'bell 19:00', px + 6, py + 23, '10px Georgia, serif', P.ink);
+      text(ctx, 'gate 19:30', px + 6, py + 34, '10px Georgia, serif', P.ink);
     } else {
-      text(ctx, 'the hour…', px + 6, py + 16, 'italic 10px Georgia, serif', P.ink);
+      text(ctx, 'the hour…', px + 6, py + 12, 'italic 10px Georgia, serif', P.ink);
       ctx.save();
       ctx.globalAlpha = 0.45; ctx.fillStyle = '#5A5348';
-      ctx.fillRect(px + 5, py + 20, 56, 8);
-      ctx.fillRect(px + 5, py + 30, 44, 8);
+      ctx.fillRect(px + 5, py + 16, 56, 7);
+      ctx.fillRect(px + 5, py + 25, 44, 7);
       ctx.restore();
-      text(ctx, '…the stub', px + 6, py + 41, 'italic 10px Georgia, serif', P.ink);
+      text(ctx, '…the stub', px + 6, py + 38, 'italic 10px Georgia, serif', P.ink);
     }
   }
 }
@@ -386,13 +393,13 @@ function drawPlant(ctx, s) {
   box(ctx, p.x + 8, p.y + 118, p.w - 16, 10, P.woodDark, '#3E2C18', 2);
   rect(ctx, p.x + 16, p.y + 128, 8, 42, P.woodDark);
   rect(ctx, p.x + p.w - 24, p.y + 128, 8, 42, P.woodDark);
-  // rust terracotta pot
-  ctx.fillStyle = P.rust;
+  // muted terracotta pot
+  ctx.fillStyle = '#9C6650';
   ctx.beginPath();
   ctx.moveTo(p.x + 14, p.y + 74); ctx.lineTo(p.x + p.w - 14, p.y + 74);
   ctx.lineTo(p.x + p.w - 24, p.y + 118); ctx.lineTo(p.x + 24, p.y + 118);
   ctx.closePath(); ctx.fill();
-  box(ctx, p.x + 10, p.y + 66, p.w - 20, 12, P.rustDark, P.rustDark, 1);
+  box(ctx, p.x + 10, p.y + 66, p.w - 20, 12, '#7E5040', '#7E5040', 1);
   // fern blades
   const cx = p.x + p.w / 2, cy = p.y + 68;
   const blades = [[-52, -58], [-34, -84], [-12, -96], [14, -92], [36, -80], [54, -54], [-44, -30], [46, -28]];
@@ -456,8 +463,8 @@ function drawMopBucket(ctx) {
 
 function drawRug(ctx) {
   const r = ROOM.rug;
-  box(ctx, r.x, r.y, r.w, r.h, P.rust, P.rustDark, 3);
-  box(ctx, r.x + 12, r.y + 9, r.w - 24, r.h - 18, '#B5563A', P.rustDark, 2);
+  box(ctx, r.x, r.y, r.w, r.h, '#96604A', '#7E5040', 3);
+  box(ctx, r.x + 12, r.y + 9, r.w - 24, r.h - 18, '#A06A50', '#7E5040', 2);
   ctx.strokeStyle = 'rgba(242,236,224,0.35)'; ctx.lineWidth = 2;
   for (let x = r.x + 30; x < r.x + r.w - 24; x += 34) {
     ctx.beginPath();
@@ -465,13 +472,13 @@ function drawRug(ctx) {
     ctx.closePath(); ctx.stroke();
   }
   // one lifted corner — the searchable tell
-  ctx.fillStyle = '#8E3E28';
+  ctx.fillStyle = '#7E5040';
   ctx.beginPath();
   ctx.moveTo(r.x + r.w - 4, r.y + r.h - 4);
   ctx.lineTo(r.x + r.w - 44, r.y + r.h - 4);
   ctx.lineTo(r.x + r.w - 4, r.y + r.h - 26);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(52,54,58,0.35)';
+  ctx.fillStyle = 'rgba(44,56,50,0.35)';
   ctx.beginPath();
   ctx.moveTo(r.x + r.w - 44, r.y + r.h - 4);
   ctx.lineTo(r.x + r.w - 4, r.y + r.h - 26);
@@ -490,10 +497,13 @@ function drawCashChest(ctx, s) {
   ctx.fillStyle = '#2A2418';
   ctx.beginPath(); ctx.arc(c.x + c.w / 2, c.y + 53, 4, 0, Math.PI * 2); ctx.fill();
   if (s.cashOpen) {
-    // open drawer slot above a dim, spent keypad — all inside the chest
-    box(ctx, c.x + 14, c.y + 40, c.w - 28, 18, '#4A4F56', P.ironDark, 2);
-    text(ctx, 'open — emptied', c.x + c.w / 2, c.y + 54, 'italic 12px Georgia, serif', '#D8DDE2', 'center');
-    drawKeypadGrid(ctx, c.x + 26, c.y + 92, s, false, true);
+    // the drawer jaw pulled visibly out of the chest, past its frame, so
+    // the open state reads by shape at tile size; keypad spent above it
+    drawKeypadGrid(ctx, c.x + 26, c.y + 70, s, false, true);
+    box(ctx, c.x - 8, c.y + 164, c.w + 16, 24, '#31353B', P.ironDark, 2);
+    box(ctx, c.x + 2, c.y + 168, c.w - 4, 16, '#4A4F56', P.ironDark, 1.5);
+    text(ctx, 'open — emptied', c.x + c.w / 2, c.y + 180, 'italic 12px Georgia, serif', '#D8DDE2', 'center');
+    box(ctx, c.x - 8, c.y + 188, c.w + 16, 10, P.steel, P.ironDark, 1.5);
   } else {
     drawKeypadGrid(ctx, c.x + 26, c.y + 70, s, true);
   }
@@ -525,15 +535,16 @@ function drawSafe(ctx, s) {
   box(ctx, f.x, f.y, f.w, f.h, P.steel, P.steelDark, 3);
   box(ctx, f.x + 10, f.y + 10, f.w - 20, f.h - 20, '#7C888F', P.steelDark, 2);
   text(ctx, 'SAFE', f.x + f.w / 2, f.y + 32, 'bold 15px Georgia, serif', '#E8ECEE', 'center');
-  // three glyph index windows
+  // three glyph index windows: large amber digits, the same amber for
+  // every digit — the windows never reveal whether a digit is right
   const glyphs = ['LAMP', 'BELL', 'GATE'];
   glyphs.forEach((g, i) => {
     const wx = f.x + 22 + i * 54, wy = f.y + 44;
     drawGlyph(ctx, g, wx + 22, wy + 10);
     text(ctx, g, wx + 22, wy + 32, 'bold 10px Georgia, serif', '#E8ECEE', 'center');
     const d = s.dial[i];
-    box(ctx, wx, wy + 38, 44, 30, d === CHAIN.dialSolution[i] ? '#F7DFA8' : '#20261F', '#10130F', 2);
-    text(ctx, d === null ? '—' : String(d), wx + 22, wy + 61, 'bold 20px "Courier New", monospace', d === CHAIN.dialSolution[i] ? '#4A3A14' : '#B8E6A0', 'center');
+    box(ctx, wx, wy + 38, 44, 36, '#20261F', '#10130F', 2);
+    text(ctx, d === null ? '—' : String(d), wx + 22, wy + 65, 'bold 26px "Courier New", monospace', P.ferryLit, 'center');
   });
   if (s.safeOpen) {
     // the opened cavity sits behind the rings, which stay readable
@@ -556,9 +567,9 @@ function drawSafe(ctx, s) {
   });
   ctx.fillStyle = '#4A3A14';
   ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
-  // handle, highlighted when the rings are set
-  const ready = s.dial.every((d, i) => d === CHAIN.dialSolution[i]);
-  box(ctx, cx - 22, f.y + 196, 44, 16, ready && !s.safeOpen ? P.ferryLit : P.brass, P.brassDark, 2);
+  // handle: plain brass whether the rings are set or not — only pulling
+  // it reveals whether the routine was followed
+  box(ctx, cx - 22, f.y + 196, 44, 16, P.brass, P.brassDark, 2);
 }
 
 function drawGlyph(ctx, glyph, x, y) {
@@ -587,19 +598,38 @@ function drawCrates(ctx) {
   ctx.beginPath(); ctx.moveTo(c.x, c.y + 20); ctx.lineTo(c.x + 72, c.y + 48); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(c.x + 48, c.y); ctx.lineTo(c.x + 114, c.y + 26); ctx.stroke();
   text(ctx, 'FRAGILE', c.x + 81, c.y + 17, 'bold 10px Georgia, serif', '#4A3A24', 'center');
-  // coiled rope beside the crates
-  ctx.strokeStyle = '#B49B68'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(c.x + 24, c.y + 12, 10, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(c.x + 24, c.y + 12, 5, 0, Math.PI * 2); ctx.stroke();
+  // a rope coil with visible winding, lying on the lower crate's left end
+  const rx = c.x + 20, ry = c.y + 34;
+  ctx.strokeStyle = '#8A6B4D'; ctx.lineWidth = 3;
+  for (const r of [13, 9, 5]) {
+    ctx.beginPath(); ctx.ellipse(rx, ry, r, r * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.strokeStyle = '#6E5133'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(rx + 12, ry + 4);
+  ctx.quadraticCurveTo(rx + 26, ry + 10, rx + 34, ry + 6);
+  ctx.stroke();
 }
 
 function drawDoor(ctx, s) {
   const d = ROOM.door;
   shadow(ctx, d.x + 8, d.y + 8, d.w, d.h);
   box(ctx, d.x - 8, d.y - 8, d.w + 16, d.h + 8, '#5C4229', '#3E2C18', 3);
-  if (s.escaped || locksOpened(s) === 3) {
+  let lockShift = 0;
+  if (s.escaped) {
+    // standing open: the door has swung toward the viewer, foreshortened
+    // on the left of the doorway with its bolts still mounted on it,
+    // dawn light spilling through the rest of the opening
+    const dawn = ctx.createLinearGradient(d.x + 120, 0, d.x + d.w, 0);
+    dawn.addColorStop(0, P.dawn);
+    dawn.addColorStop(1, '#F2C98A');
+    rect(ctx, d.x + 120, d.y, d.w - 120, d.h, dawn);
+    box(ctx, d.x, d.y, 124, d.h, P.door, P.doorDark, 3);
+    box(ctx, d.x + 118, d.y, 8, d.h, P.doorDark, null, 0); // door edge
+    lockShift = -52;
+  } else if (locksOpened(s) === 3) {
     // ajar: dawn light spills through the gap
-    const gap = s.escaped ? 46 : 14;
+    const gap = 14;
     const dawn = ctx.createLinearGradient(d.x, 0, d.x + gap + 60, 0);
     dawn.addColorStop(0, P.dawn);
     dawn.addColorStop(1, 'rgba(247,223,168,0)');
@@ -610,10 +640,10 @@ function drawDoor(ctx, s) {
     box(ctx, d.x, d.y, d.w, d.h, P.door, P.doorDark, 3);
     drawDoorPanels(ctx, d.x, d.y, d.w, d.h);
   }
-  drawLock1(ctx, s);
-  drawDoorKeypadBolt(ctx, s);
-  drawLock3(ctx, s);
-  text(ctx, s.escaped ? 'OUT — pier 2 →' : 'EXIT', d.x + d.w / 2, d.y + d.h - 14, 'bold 14px Georgia, serif', P.dawn, 'center');
+  drawLock1(ctx, s, lockShift);
+  drawBoltLock(ctx, s, lockShift);
+  drawLock3(ctx, s, lockShift);
+  text(ctx, s.escaped ? 'OUT — pier 2 →' : 'EXIT', s.escaped ? d.x + 62 : d.x + d.w / 2, d.y + d.h - 14, 'bold 13px Georgia, serif', P.dawn, 'center');
 }
 
 function drawDoorPanels(ctx, x, y, w, h) {
@@ -630,19 +660,24 @@ function boltPlate(ctx, x, y, n, label) {
   text(ctx, `${n} · ${label}`, x + 56, y + 15, 'bold 11px Georgia, serif', '#4A3A14', 'center');
 }
 
-function drawLock1(ctx, s) {
-  const x = 1072, y = 128;
+function drawLock1(ctx, s, dx = 0) {
+  const x = 1072 + dx, y = 128;
   boltPlate(ctx, x, y, 1, 'PADLOCK');
   // hasp
   box(ctx, x + 6, y + 26, 100, 14, P.steelDark, '#2E3438', 2);
   if (s.padlockOpen) {
-    // padlock hanging open on the left staple
-    ctx.strokeStyle = P.brass; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(x + 22, y + 52, 11, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
-    box(ctx, x + 10, y + 54, 26, 24, P.brass, P.brassDark, 2);
+    // padlock hanging open on its shackle from the left staple, body
+    // dropped and swung clear — a shape change that reads at tile size
+    ctx.save();
+    ctx.translate(x + 18, y + 40);
+    ctx.rotate(0.35);
+    ctx.strokeStyle = P.brass; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(0, 0, 13, Math.PI * 0.75, Math.PI * 2.15); ctx.stroke();
+    box(ctx, -15, 10, 30, 28, P.brass, P.brassDark, 2);
     ctx.fillStyle = '#2A2418';
-    ctx.beginPath(); ctx.arc(x + 23, y + 64, 3.5, 0, Math.PI * 2); ctx.fill();
-    text(ctx, 'OPEN', x + 70, y + 70, 'bold 13px Georgia, serif', '#9FD08A', 'center');
+    ctx.beginPath(); ctx.arc(0, 22, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    text(ctx, 'OPEN', x + 76, y + 70, 'bold 14px Georgia, serif', '#9FD08A', 'center');
   } else {
     ctx.strokeStyle = P.brass; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.arc(x + 56, y + 54, 14, Math.PI, 0); ctx.stroke();
@@ -653,51 +688,55 @@ function drawLock1(ctx, s) {
   }
 }
 
-function drawDoorKeypadBolt(ctx, s) {
-  const x = 1064, y = 292;
-  boltPlate(ctx, x + 8, y, 2, 'KEYPAD');
+// Lock 2: a keyed bolt — brass keyway, sliding bolt bar, no digit grid.
+function drawBoltLock(ctx, s, dx = 0) {
+  const x = 1064 + dx, y = 292;
+  boltPlate(ctx, x + 8, y, 2, 'BOLT');
   box(ctx, x, y + 26, 128, 102, P.iron, P.ironDark, 2);
-  if (s.doorBoltOpen) {
-    text(ctx, 'OPEN', x + 64, y + 66, 'bold 16px Georgia, serif', '#9FD08A', 'center');
-    text(ctx, 'bolt drawn', x + 64, y + 90, 'italic 12px Georgia, serif', '#C9CFD4', 'center');
+  // bolt bar: shot across when locked, slid back when open
+  const bx = s.boltOpen ? x + 10 : x + 34;
+  box(ctx, bx, y + 44, 84, 18, P.steel, P.ironDark, 2);
+  box(ctx, x + 10, y + 40, 14, 26, P.steelDark, '#2E3438', 1.5);
+  box(ctx, x + 104, y + 40, 14, 26, P.steelDark, '#2E3438', 1.5);
+  // keyway escutcheon
+  ctx.fillStyle = P.brass;
+  ctx.beginPath(); ctx.arc(x + 64, y + 88, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = P.brassDark; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#2A2418';
+  ctx.beginPath(); ctx.arc(x + 64, y + 84, 4.5, 0, Math.PI * 2); ctx.fill();
+  rect(ctx, x + 61.5, y + 86, 5, 10, '#2A2418');
+  if (s.boltOpen) {
+    text(ctx, 'OPEN', x + 64, y + 122, 'bold 14px Georgia, serif', '#9FD08A', 'center');
   } else {
-    const kw = 26, kh = 17, gap = 5;
-    const gx = x + 20, gy = y + 34;
-    const dim = s.elapsed < s.keypadDimUntil;
-    box(ctx, gx, gy, kw * 3 + gap * 2, 16, dim ? '#3A4038' : '#20261F', '#10130F', 1.5);
-    const shown = s.keypadTarget === 'door' ? s.keypadEntry : '';
-    text(ctx, shown.padEnd(4, '·').split('').join(' '), gx + (kw * 3 + gap * 2) / 2, gy + 13, 'bold 12px "Courier New", monospace', dim ? '#7A8474' : '#B8E6A0', 'center');
-    const labels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '✓'];
-    labels.forEach((lab, i) => {
-      const kx = gx + (i % 3) * (kw + gap);
-      const ky = gy + 22 + Math.floor(i / 3) * (kh + gap);
-      box(ctx, kx, ky, kw, kh, '#F2ECE0', '#8A8272', 1);
-      text(ctx, lab, kx + kw / 2, ky + 13, 'bold 11px "Courier New", monospace', '#33302A', 'center');
-    });
+    text(ctx, 'key', x + 64, y + 122, 'bold 11px Georgia, serif', P.dawn, 'center');
   }
 }
 
-function drawLock3(ctx, s) {
-  const x = 1072, y = 462;
-  boltPlate(ctx, x, y, 3, 'DIAL BOLT');
-  box(ctx, x + 6, y + 26, 100, 16, P.steelDark, '#2E3438', 2);
-  const cx = x + 56, cy = y + 62;
-  ctx.fillStyle = s.dialBoltOpen ? '#9FD08A' : P.brass;
-  ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = P.brassDark; ctx.lineWidth = 2; ctx.stroke();
-  ctx.strokeStyle = '#4A3A14'; ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + (s.dialBoltOpen ? 13 : -4), cy + (s.dialBoltOpen ? -8 : -13));
-  ctx.stroke();
-  text(ctx, s.dialBoltOpen ? 'OPEN' : 'key', cx, cy + 34, 'bold 11px Georgia, serif', s.dialBoltOpen ? '#9FD08A' : P.dawn, 'center');
+// Lock 3: the door dial bolt — three ring windows and a pull bar. The
+// windows sit at x=1080+i*34, y=490, 30×26 (keypad.js owns the clicks).
+function drawLock3(ctx, s, dx = 0) {
+  const x = 1072 + dx, y = 462;
+  boltPlate(ctx, x, y, 3, 'DIAL');
+  box(ctx, x, y + 24, 112, 88, P.iron, P.ironDark, 2);
+  const glyphs = ['LAMP', 'BELL', 'GATE'];
+  glyphs.forEach((g, i) => {
+    const wx = 1080 + dx + i * 34, wy = 490;
+    const d = s.doorDial[i];
+    box(ctx, wx, wy, 30, 26, s.boltOpen ? '#20261F' : '#2E3438', '#10130F', 1.5);
+    text(ctx, d === null ? '—' : String(d), wx + 15, wy + 20, 'bold 17px "Courier New", monospace', s.boltOpen ? P.ferryLit : '#8A948C', 'center');
+    text(ctx, g, wx + 15, wy + 36, 'bold 7px Georgia, serif', '#C9CFD4', 'center');
+  });
+  // pull bar: slid when the bolt is drawn
+  const px = s.dialBoltOpen ? x + 14 : x + 26;
+  box(ctx, px, y + 82, 60, 12, s.dialBoltOpen ? '#9FD08A' : P.brass, P.brassDark, 1.5);
+  text(ctx, s.dialBoltOpen ? 'OPEN' : s.boltOpen ? 'pull' : 'pinned', x + 56, y + 78, 'bold 10px Georgia, serif', s.dialBoltOpen ? '#9FD08A' : P.dawn, 'center');
 }
 
 function drawKeypadOverlay(ctx, s) {
   if (!s.keypadTarget) return;
   // a slim prompt strip so the player knows digits are being typed
   box(ctx, 490, 614, 300, 30, 'rgba(38,41,46,0.88)', P.brass, 2);
-  text(ctx, s.keypadTarget === 'cash' ? 'Cash drawer — type 4 digits (Esc to step back)' : 'Door keypad — type 4 digits (Esc to step back)', 640, 634, 'bold 13px Georgia, serif', P.paper, 'center');
+  text(ctx, 'Cash drawer — type 4 digits (Esc to step back)', 640, 634, 'bold 13px Georgia, serif', P.paper, 'center');
 }
 
 function drawFocusRing(ctx, id) {
@@ -709,10 +748,11 @@ function drawFocusRing(ctx, id) {
     safeDial: { x: 816, y: 470, w: 156, h: 96 },
     safeHandle: { x: 872, y: 580, w: 44, h: 34 },
     lock1: { x: 1072, y: 128, w: 112, h: 92 },
-    doorKeypad: { x: 1064, y: 292, w: 128, h: 128 },
-    lock3: { x: 1072, y: 462, w: 112, h: 92 },
+    lock2: { x: 1064, y: 292, w: 128, h: 128 },
+    doorDial: { x: 1072, y: 490, w: 112, h: 54 },
+    lock3: { x: 1072, y: 544, w: 112, h: 30 },
     door: ROOM.door,
-    hint: { x: 1136, y: 64, w: 116, h: 36 },
+    hint: { x: 1124, y: 62, w: 144, h: 48 },
   };
   const r = rects[id];
   if (!r) return;

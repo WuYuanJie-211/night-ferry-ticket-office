@@ -1,11 +1,11 @@
 # The Night Ferry Ticket Office — Note in the Logbook's Smudge
 
-[![make.fun bounty](https://make.fun/badge/bounty/best-escape-room-game-20261221-1600)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
-[![rank](https://make.fun/badge/rank/WuYuanJie-211/night-ferry-ticket-office)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
-[![reward](https://make.fun/badge/reward/WuYuanJie-211/night-ferry-ticket-office)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
+![make.fun competition](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)
+![rank](https://make.fun/badge/best-escape-room-game-20261221-1600/WuYuanJie-211/night-ferry-ticket-office/rank.svg)
+![reward](https://make.fun/badge/best-escape-room-game-20261221-1600/WuYuanJie-211/night-ferry-ticket-office/reward.svg)
 
 The last boat leaves at 21:—. You are locked in the night ferry ticket office
-at dawn, behind a door bolted three ways: a brass padlock, a keypad bolt and
+at dawn, behind a door bolted three ways: a brass padlock, a keyed bolt and
 a dial bolt. Everything you need is in the room, and every part of the room
 answers another part.
 
@@ -19,9 +19,10 @@ specific refusal, never silence.
 The chain, in spirit: something glints under the fern; a drawer holds a
 ticket stub torn at ":10", a logbook page and a routine card; the poster
 kept the hour the stub lost; an ink ribbon can lift a smudge when pressed,
-not typed; and the evening routine — lamp, bell, gate — sets the safe's
-three rings. The door keypad asks for the same four digits as the cash
-drawer. Thirty wrong keypad tries lock the cash drawer for the shift.
+not typed; the card names the rings' digits out of order and the cleared
+page keeps their order — lamp, bell, gate — so the safe needs both. The
+safe's bolt key frees the door's keyed bolt, and only then will the door
+dial turn. Thirty wrong keypad tries lock the cash drawer for the shift.
 
 A hint button appears only after 60 seconds without progress, and hints are
 counted on the settlement screen along with your escape time and wrong

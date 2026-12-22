@@ -1,6 +1,8 @@
 // Night Ferry Ticket Office — heads-up display.
-// One job: timer pill, objective line, lock pips, inventory strip, hint
-// button, message line and the escaped settlement panel.
+// One job: title, objective, timer and lock chips across the top; the
+// narrative message and hint lines in-frame; a detailed inventory bar
+// with named slots and empties; and the escaped settlement strip.
+// v2: dark wood-and-brass register to match the rebuilt room.
 
 import { PALETTE as P, ROOM, ITEMS } from './config.js';
 import { formatClock, locksOpened, objectiveFor, hintVisible, settlementStats, itemName } from './state.js';
@@ -34,41 +36,60 @@ export function drawHud(ctx, s, view) {
 }
 
 function drawTopBar(ctx, s) {
-  ctx.fillStyle = 'rgba(38,41,46,0.92)';
+  const bar = ctx.createLinearGradient(0, 0, 0, ROOM.hudHeight);
+  bar.addColorStop(0, '#14201F');
+  bar.addColorStop(1, '#0A1414');
+  ctx.fillStyle = bar;
   ctx.fillRect(0, 0, 1280, ROOM.hudHeight);
   ctx.fillStyle = P.brass;
   ctx.fillRect(0, ROOM.hudHeight - 3, 1280, 3);
-  // timer pill, top-left, amber mono
-  roundRect(ctx, 16, 10, 118, 38, 19);
-  ctx.fillStyle = '#2A2418'; ctx.fill();
-  ctx.strokeStyle = P.timerAmber; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, '◷ ' + formatClock(s.elapsed), 75, 37, 'bold 22px "Courier New", monospace', P.timerAmber, 'center');
+  ctx.fillStyle = 'rgba(217,169,78,0.25)';
+  ctx.fillRect(0, ROOM.hudHeight - 6, 1280, 1.5);
+  // title, top-left, two lines of small caps
+  text(ctx, 'THE NIGHT FERRY', 18, 26, 'bold 17px Georgia, serif', P.cream);
+  text(ctx, 'TICKET OFFICE · LAST BOAT 21:—', 18, 45, 'bold 10.5px Georgia, serif', P.brass);
   // objective, top-centre serif
-  text(ctx, objectiveFor(s), 640, 37, 'italic 19px Georgia, serif', P.paper, 'center');
-  // padlock pips + counter, top-right
-  const locks = [s.padlockOpen, s.boltOpen, s.dialBoltOpen];
-  locks.forEach((open, i) => {
-    const x = 1086 + i * 34, y = 14;
-    ctx.strokeStyle = open ? '#9FD08A' : P.brass;
+  text(ctx, objectiveFor(s), 548, 38, 'italic 19px Georgia, serif', P.cream, 'center');
+  // timer pill, top-right, amber mono
+  roundRect(ctx, 842, 10, 112, 38, 19);
+  ctx.fillStyle = '#1E1608'; ctx.fill();
+  ctx.strokeStyle = P.timerAmber; ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, '◷ ' + formatClock(s.elapsed), 898, 37, 'bold 22px "Courier New", monospace', P.timerAmber, 'center');
+  // three lock chips with names, then the counter
+  const locks = [
+    [s.padlockOpen, '1 PADLOCK'],
+    [s.boltOpen, '2 BOLT'],
+    [s.dialBoltOpen, '3 DIAL'],
+  ];
+  locks.forEach(([open, label], i) => {
+    const x = 964 + i * 62, y = 10;
+    roundRect(ctx, x, y, 56, 38, 7);
+    ctx.fillStyle = open ? 'rgba(88,140,70,0.30)' : 'rgba(46,30,16,0.85)';
+    ctx.fill();
+    ctx.strokeStyle = open ? '#7FBF6A' : P.brassDark;
+    ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.strokeStyle = open ? '#A8E88A' : P.brass;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    if (open) ctx.arc(x + 10, y + 10, 7, Math.PI * 0.85, Math.PI * 2.05);
-    else ctx.arc(x + 10, y + 10, 7, Math.PI, 0);
+    if (open) ctx.arc(x + 28, y + 13, 6.5, Math.PI * 0.85, Math.PI * 2.05);
+    else ctx.arc(x + 28, y + 13, 6.5, Math.PI, 0);
     ctx.stroke();
-    ctx.fillStyle = open ? '#9FD08A' : P.brass;
-    ctx.fillRect(x + 2, y + 10, 16, 13);
+    ctx.fillStyle = open ? '#A8E88A' : P.brass;
+    ctx.fillRect(x + 20.5, y + 13, 15, 11);
+    text(ctx, label, x + 28, y + 35, 'bold 8.5px Georgia, serif', open ? '#A8E88A' : P.cream, 'center');
   });
-  text(ctx, `${locksOpened(s)}/3 locks`, 1226, 37, 'bold 18px Georgia, serif', P.paper, 'center');
+  text(ctx, `${locksOpened(s)}/3`, 1196, 30, 'bold 21px Georgia, serif', P.cream, 'center');
+  text(ctx, 'locks open', 1196, 46, '10.5px Georgia, serif', P.muted, 'center');
 }
 
 function drawHintButton(ctx, s, view) {
   if (!hintVisible(s)) return;
   const x = 1124, y = 62, w = 144, h = 48;
   roundRect(ctx, x, y, w, h, 24);
-  ctx.fillStyle = view.focusId === 'hint' ? P.ferryLit : P.timerAmber;
+  ctx.fillStyle = view.focusId === 'hint' ? '#FFD98A' : P.timerAmber;
   ctx.fill();
   ctx.strokeStyle = P.brassDark; ctx.lineWidth = 2.5; ctx.stroke();
-  text(ctx, 'HINT (H)', x + w / 2, y + 31, 'bold 19px Georgia, serif', '#2A2418', 'center');
+  text(ctx, 'HINT (H)', x + w / 2, y + 31, 'bold 19px Georgia, serif', '#2A1C04', 'center');
 }
 
 // A taken hint stays on screen under the objective until the next state
@@ -76,14 +97,14 @@ function drawHintButton(ctx, s, view) {
 function drawHintText(ctx, s) {
   if (!s.hintText || s.escaped) return;
   ctx.font = 'italic 16px Georgia, serif';
-  const w = Math.min(920, ctx.measureText(s.hintText).width + 36);
-  roundRect(ctx, 640 - w / 2, 102, w, 32, 8);
-  ctx.fillStyle = 'rgba(247,223,168,0.95)'; ctx.fill();
+  const w = Math.min(920, ctx.measureText(s.hintText).width + 40);
+  roundRect(ctx, 640 - w / 2, 102, w, 33, 8);
+  ctx.fillStyle = 'rgba(247,223,168,0.96)'; ctx.fill();
   ctx.strokeStyle = P.brassDark; ctx.lineWidth = 1.5; ctx.stroke();
-  text(ctx, s.hintText, 640, 124, 'italic 16px Georgia, serif', '#4A3A14', 'center');
+  text(ctx, '✦ ' + s.hintText, 640, 124, 'italic 16px Georgia, serif', '#4A3A14', 'center');
 }
 
-// The message line sits beneath the objective, clear of the rug.
+// The narrative message line sits beneath the objective, in-frame.
 function drawMessage(ctx, s) {
   if (!s.message || s.escaped) return;
   const age = s.elapsed - s.messageAt;
@@ -91,97 +112,125 @@ function drawMessage(ctx, s) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.font = '17px Georgia, serif';
-  const w = Math.min(920, ctx.measureText(s.message).width + 36);
+  ctx.font = 'italic 17px Georgia, serif';
+  const w = Math.min(940, ctx.measureText(s.message).width + 44);
   roundRect(ctx, 640 - w / 2, 64, w, 34, 8);
-  ctx.fillStyle = 'rgba(38,41,46,0.88)'; ctx.fill();
-  ctx.strokeStyle = P.brass; ctx.lineWidth = 1.5; ctx.stroke();
-  text(ctx, s.message, 640, 87, '17px Georgia, serif', P.paper, 'center');
+  ctx.fillStyle = 'rgba(8,16,18,0.88)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(217,169,78,0.75)'; ctx.lineWidth = 1.5; ctx.stroke();
+  text(ctx, s.message, 640, 87, 'italic 17px Georgia, serif', P.cream, 'center');
   ctx.restore();
 }
 
-export const SLOT = { w: 92, h: 52, gap: 10, y: 742 };
+// Eight fixed slots: found items by name, the rest shown empty, so the
+// bar itself counts progress the way the top entries' satchels do.
+export const SLOT = { w: 84, h: 52, gap: 8, y: 742, total: 8 };
 
 export function inventorySlotRect(i, count) {
-  const total = count * SLOT.w + (count - 1) * SLOT.gap;
-  const x0 = 640 - total / 2;
+  const total = Math.max(SLOT.total, count);
+  const width = total * SLOT.w + (total - 1) * SLOT.gap;
+  const x0 = 640 - width / 2;
   return { x: x0 + i * (SLOT.w + SLOT.gap), y: SLOT.y, w: SLOT.w, h: SLOT.h };
 }
 
 function drawInventory(ctx, s) {
-  ctx.fillStyle = 'rgba(38,41,46,0.95)';
+  const bar = ctx.createLinearGradient(0, ROOM.inventoryTop, 0, 800);
+  bar.addColorStop(0, '#1C130A');
+  bar.addColorStop(1, '#0E0905');
+  ctx.fillStyle = bar;
   ctx.fillRect(0, ROOM.inventoryTop, 1280, 64);
   ctx.fillStyle = P.brass;
   ctx.fillRect(0, ROOM.inventoryTop, 1280, 3);
-  text(ctx, `INVENTORY ${s.inventory.length}`, 24, 776, 'bold 15px Georgia, serif', P.paper);
-  text(ctx, 'Tab + Enter works too · digits type on keypads', 1256, 776, '12px Georgia, serif', '#B9B2A0', 'right');
-  s.inventory.forEach((item, i) => {
+  text(ctx, `INVENTORY ${s.inventory.length}`, 20, 766, 'bold 15px Georgia, serif', P.cream);
+  text(ctx, 'click an item to hold it', 20, 784, 'italic 11.5px Georgia, serif', P.muted);
+  text(ctx, 'Tab + Enter works too', 1260, 764, '11.5px Georgia, serif', P.muted, 'right');
+  text(ctx, 'digits type on keypads', 1260, 782, '11.5px Georgia, serif', P.muted, 'right');
+  for (let i = 0; i < SLOT.total; i++) {
     const r = inventorySlotRect(i, s.inventory.length);
-    const flying = s.pickup && s.pickup.item === item && s.elapsed - s.pickup.at < 0.55;
+    const item = s.inventory[i];
     roundRect(ctx, r.x, r.y, r.w, r.h, 8);
-    ctx.fillStyle = s.selected === item ? '#F7DFA8' : P.paper;
+    if (!item) {
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(217,169,78,0.28)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      text(ctx, 'EMPTY', r.x + r.w / 2, r.y + 31, 'bold 10px Georgia, serif', 'rgba(157,179,172,0.45)', 'center');
+      continue;
+    }
+    const flying = s.pickup && s.pickup.item === item && s.elapsed - s.pickup.at < 0.55;
+    const selected = s.selected === item;
+    const fill = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+    if (selected) { fill.addColorStop(0, '#F7DFA8'); fill.addColorStop(1, '#E8BE62'); }
+    else { fill.addColorStop(0, '#2A3432'); fill.addColorStop(1, '#182220'); }
+    ctx.fillStyle = fill;
     ctx.fill();
-    ctx.strokeStyle = s.selected === item ? P.timerAmber : P.brassDark;
-    ctx.lineWidth = s.selected === item ? 3 : 1.5;
+    ctx.strokeStyle = selected ? P.timerAmber : P.brassDark;
+    ctx.lineWidth = selected ? 3 : 1.6;
     ctx.stroke();
-    if (!flying) drawItemGlyph(ctx, item, r.x + r.w / 2, r.y + 20);
-    text(ctx, itemName(item), r.x + r.w / 2, r.y + 44, '11px Georgia, serif', '#33302A', 'center');
-  });
-  if (s.inventory.length === 0) {
-    text(ctx, 'nothing found yet — search the room', 640, 776, 'italic 14px Georgia, serif', '#B9B2A0', 'center');
+    if (!flying) drawItemGlyph(ctx, item, r.x + r.w / 2, r.y + 19, selected);
+    text(ctx, itemName(item), r.x + r.w / 2, r.y + 44, 'bold 11px Georgia, serif', selected ? '#3A2A08' : P.cream, 'center');
   }
 }
 
-export function drawItemGlyph(ctx, item, x, y) {
+export function drawItemGlyph(ctx, item, x, y, onLight = false) {
   ctx.save();
   ctx.translate(x, y);
   const glyph = ITEMS[item]?.glyph;
+  const brass = onLight ? '#7A5C1E' : '#E8BE62';
   if (glyph === 'key') {
-    ctx.strokeStyle = item === 'padlockKey' ? '#8A6D2F' : P.brassDark;
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(-8, 0, 6, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-3, 2); ctx.lineTo(12, 6); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(8, 5); ctx.lineTo(9, 10); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(12, 6); ctx.lineTo(13, 11); ctx.stroke();
+    ctx.strokeStyle = item === 'padlockKey' ? (onLight ? '#8A6D2F' : '#F0C86A') : brass;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(-9, 0, 6.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-3, 2); ctx.lineTo(13, 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, 5); ctx.lineTo(9, 11); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(13, 6); ctx.lineTo(14, 12); ctx.stroke();
   } else if (glyph === 'stub') {
-    ctx.fillStyle = '#D9C8E8'; ctx.fillRect(-14, -8, 28, 16);
-    ctx.strokeStyle = 'rgba(58,54,48,0.5)'; ctx.lineWidth = 1.5;
+    ctx.fillStyle = '#C9B4DC'; ctx.fillRect(-15, -9, 30, 18);
+    ctx.strokeStyle = 'rgba(46,42,32,0.55)'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(-15, -9, 30, 18);
     ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.moveTo(4, -8); ctx.lineTo(4, 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(5, -9); ctx.lineTo(5, 9); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = P.ink; ctx.font = 'bold 10px "Courier New", monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = P.ink; ctx.font = 'bold 11px "Courier New", monospace'; ctx.textAlign = 'center';
     ctx.fillText(':10', -5, 4);
   } else if (glyph === 'page') {
-    ctx.fillStyle = P.paper; ctx.fillRect(-10, -11, 20, 22);
-    ctx.strokeStyle = P.paperShade; ctx.lineWidth = 1.5; ctx.strokeRect(-10, -11, 20, 22);
-    ctx.strokeStyle = 'rgba(58,54,48,0.6)'; ctx.lineWidth = 1.2;
+    ctx.fillStyle = '#F2E7CE'; ctx.fillRect(-11, -12, 22, 24);
+    ctx.strokeStyle = P.paperShade; ctx.lineWidth = 1.5; ctx.strokeRect(-11, -12, 22, 24);
+    ctx.strokeStyle = 'rgba(46,42,32,0.65)'; ctx.lineWidth = 1.3;
     for (let i = 0; i < 3; i++) {
-      ctx.beginPath(); ctx.moveTo(-6, -5 + i * 6); ctx.lineTo(6, -5 + i * 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-7, -6 + i * 6.5); ctx.lineTo(7, -6 + i * 6.5); ctx.stroke();
     }
   } else if (glyph === 'card') {
     // the routine card: three scrambled glyph rows (bell 7, gate 2,
     // lamp 4) — values without order, never a ready-made 4-7-2
-    ctx.fillStyle = '#E8D9B0'; ctx.fillRect(-17, -12, 34, 24);
-    ctx.strokeStyle = 'rgba(58,54,48,0.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(-17, -12, 34, 24);
+    ctx.fillStyle = '#E8D9B0'; ctx.fillRect(-18, -13, 36, 26);
+    ctx.strokeStyle = 'rgba(46,42,32,0.55)'; ctx.lineWidth = 1.5; ctx.strokeRect(-18, -13, 36, 26);
     const rows = [['bell', '7'], ['gate', '2'], ['lamp', '4']];
     rows.forEach(([g, d], i) => {
-      const ry = -7 + i * 7;
-      ctx.strokeStyle = P.brassDark; ctx.fillStyle = P.brassDark; ctx.lineWidth = 1.4;
-      if (g === 'lamp') { ctx.beginPath(); ctx.arc(-9, ry, 2.4, 0, Math.PI * 2); ctx.fill(); }
-      else if (g === 'bell') { ctx.beginPath(); ctx.arc(-9, ry + 1, 3, Math.PI, 0); ctx.fill(); }
-      else ctx.strokeRect(-12, ry - 2.5, 6, 5);
-      ctx.fillStyle = P.ink; ctx.font = 'bold 8px "Courier New", monospace'; ctx.textAlign = 'center';
-      ctx.fillText(d, 5, ry + 2.5);
+      const ry = -7.5 + i * 7.5;
+      ctx.strokeStyle = '#7A5C1E'; ctx.fillStyle = '#7A5C1E'; ctx.lineWidth = 1.4;
+      if (g === 'lamp') { ctx.beginPath(); ctx.arc(-10, ry, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      else if (g === 'bell') { ctx.beginPath(); ctx.arc(-10, ry + 1, 3.2, Math.PI, 0); ctx.fill(); }
+      else ctx.strokeRect(-13, ry - 2.8, 6.4, 5.6);
+      ctx.fillStyle = P.ink; ctx.font = 'bold 9px "Courier New", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(d, 6, ry + 3);
     });
   } else if (glyph === 'ribbon') {
-    ctx.strokeStyle = '#33302A'; ctx.lineWidth = 5;
+    ctx.strokeStyle = onLight ? '#33302A' : '#0E1114'; ctx.lineWidth = 5.4;
     ctx.beginPath();
-    ctx.moveTo(-14, 4);
-    ctx.bezierCurveTo(-6, -8, 4, 8, 14, -4);
+    ctx.moveTo(-15, 4);
+    ctx.bezierCurveTo(-7, -9, 4, 9, 15, -4);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(239,227,196,0.5)'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-15, 2);
+    ctx.bezierCurveTo(-7, -11, 4, 7, 15, -6);
     ctx.stroke();
     ctx.fillStyle = '#B8B0A0';
-    ctx.beginPath(); ctx.arc(-14, 4, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(14, -4, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-15, 4, 4.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(15, -4, 4.4, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
@@ -196,13 +245,13 @@ function drawPickupFlight(ctx, s) {
   const t = age / 0.55;
   const ease = 1 - Math.pow(1 - t, 3);
   const x = s.pickup.fromX + (r.x + r.w / 2 - s.pickup.fromX) * ease;
-  const y = s.pickup.fromY + (r.y + 20 - s.pickup.fromY) * ease - Math.sin(t * Math.PI) * 40;
+  const y = s.pickup.fromY + (r.y + 19 - s.pickup.fromY) * ease - Math.sin(t * Math.PI) * 40;
   ctx.save();
   ctx.globalAlpha = 0.35 + 0.65 * t;
-  roundRect(ctx, x - 20, y - 16, 40, 32, 8);
-  ctx.fillStyle = P.paper; ctx.fill();
+  roundRect(ctx, x - 21, y - 17, 42, 34, 8);
+  ctx.fillStyle = '#F7DFA8'; ctx.fill();
   ctx.strokeStyle = P.timerAmber; ctx.lineWidth = 2; ctx.stroke();
-  drawItemGlyph(ctx, s.pickup.item, x, y);
+  drawItemGlyph(ctx, s.pickup.item, x, y, true);
   ctx.restore();
 }
 
@@ -211,14 +260,18 @@ function drawPickupFlight(ctx, s) {
 function drawSettlement(ctx, s) {
   const st = settlementStats(s);
   const y = ROOM.hudHeight;
-  ctx.fillStyle = 'rgba(38,41,46,0.94)';
-  ctx.fillRect(0, y, 1280, 54);
+  const strip = ctx.createLinearGradient(0, y, 1280, y);
+  strip.addColorStop(0, 'rgba(10,20,20,0.96)');
+  strip.addColorStop(0.75, 'rgba(20,32,30,0.96)');
+  strip.addColorStop(1, 'rgba(74,52,24,0.96)');
+  ctx.fillStyle = strip;
+  ctx.fillRect(0, y, 1280, 56);
   ctx.fillStyle = P.brass;
-  ctx.fillRect(0, y + 52, 1280, 2);
+  ctx.fillRect(0, y + 54, 1280, 2.5);
   const hintWord = st.hints === 1 ? 'hint' : 'hints';
-  text(ctx, `ESCAPED · ${st.time} · ${st.locks}/3 locks · ${st.hints} ${hintWord} · ${st.wrongTries} wrong tries`, 24, y + 37, 'bold 24px Georgia, serif', P.paper, 'left');
-  roundRect(ctx, 1064, y + 9, 192, 36, 9);
-  ctx.fillStyle = P.door; ctx.fill();
+  text(ctx, `ESCAPED · ${st.time} · ${st.locks}/3 locks · ${st.hints} ${hintWord} · ${st.wrongTries} wrong tries`, 24, y + 38, 'bold 26px Georgia, serif', P.cream, 'left');
+  roundRect(ctx, 1064, y + 10, 192, 37, 9);
+  ctx.fillStyle = '#1E4A46'; ctx.fill();
   ctx.strokeStyle = P.brass; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, 'Play again  (R)', 1160, y + 33, 'bold 16px Georgia, serif', P.paper, 'center');
+  text(ctx, 'Play again  (R)', 1160, y + 34, 'bold 16.5px Georgia, serif', P.cream, 'center');
 }

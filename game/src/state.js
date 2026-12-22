@@ -83,7 +83,7 @@ export function hintVisible(s) {
 // The hint ladder mirrors objectiveFor's priorities, so the hint never
 // contradicts the objective line in any reachable state.
 export function stallHint(s) {
-  if (!s.potSearched) return 'Sunlight catches something small under the fern leaves.';
+  if (!s.potSearched) return 'Lamplight catches something small under the fern leaves.';
   if (!s.deskDrawerOpen) return 'The brass key looks desk-drawer sized.';
   if (!s.cashOpen) return 'One number is torn in two places: the poster kept the hour, the stub kept the minutes.';
   if (s.pageCleared && !s.safeOpen) {
@@ -142,7 +142,7 @@ export function searchPot(s) {
   if (s.potSearched) return refuse(s, 'Only damp soil and fern roots now.');
   s.potSearched = true;
   give(s, 'brassKey', 560, 540);
-  say(s, 'Under the top leaf: a brass key, glinting in the sun shaft.');
+  say(s, 'Under the top leaf: a brass key, glinting in the lamplight.');
   s.stage = 'key';
   return { ok: true, sound: 'pickup' };
 }

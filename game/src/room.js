@@ -6,7 +6,7 @@
 // so the room reads as a keeper's office at thumbnail size. The clue chain
 // and every hotspot geometry are unchanged from v1; only the paint moved.
 
-import { PALETTE as P, ROOM } from './config.js';
+import { PALETTE as P, ROOM, CHAIN } from './config.js';
 import { has, locksOpened } from './state.js';
 
 function rect(ctx, x, y, w, h, fill) {
@@ -73,9 +73,9 @@ function grain(ctx, x, y, w, h, dark, vertical, seed, lines = 7) {
 // A soft radial pool of lamplight.
 function glow(ctx, cx, cy, radius, alpha) {
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-  g.addColorStop(0, `rgba(255,184,77,${alpha})`);
-  g.addColorStop(0.55, `rgba(255,160,60,${alpha * 0.38})`);
-  g.addColorStop(1, 'rgba(255,160,60,0)');
+  g.addColorStop(0, `rgba(255,205,140,${alpha})`);
+  g.addColorStop(0.55, `rgba(255,190,110,${alpha * 0.38})`);
+  g.addColorStop(1, 'rgba(255,190,110,0)');
   rect(ctx, cx - radius, cy - radius, radius * 2, radius * 2, g);
 }
 
@@ -245,7 +245,7 @@ function drawWindow(ctx, s) {
     if (lit) glow(ctx, fx + 48 + i * 23, fy + 39, 17, 0.30);
   }
   for (let i = 0; i < 4; i++) rect(ctx, fx + 62 + i * 23, fy + 9, 11, 11, i === 1 ? '#12262E' : P.ferryLit);
-  text(ctx, 'S.S. KESTREL', fx + 108, fy + 74, 'bold 11px Georgia, serif', 'rgba(239,227,196,0.75)', 'center');
+  text(ctx, 'S.S. KESTREL', fx + 18, fy + 74, 'bold 9.5px Georgia, serif', 'rgba(239,227,196,0.75)', 'center');
   // pier deck and two gas lamps in the near ground
   rect(ctx, ix, seaY + 34, iw, 24, '#0A1418');
   for (let x = ix + 8; x < ix + iw; x += 34) rect(ctx, x, seaY + 34, 3, 24, 'rgba(157,179,172,0.13)');
@@ -312,15 +312,17 @@ function drawPoster(ctx) {
   ctx.rotate(-0.02);
   ctx.translate(-p.w / 2, -p.h / 2);
   shadow(ctx, 5, 7, p.w, p.h);
-  // jagged tear: the right edge holds until the 21: row, then a torn
-  // bite cuts through that row and takes the bottom corner with it
+  // The poster hangs wholly inside the window's lower-right pane, clear
+  // of both mullions and of the desk note below it. Jagged tear: the
+  // right edge holds until the 21: row, then a torn bite cuts through
+  // that row's minutes and takes the bottom corner with it.
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.lineTo(p.w - 10, 0);
-  ctx.lineTo(p.w - 4, 26); ctx.lineTo(p.w - 12, 52); ctx.lineTo(p.w - 5, 80);
-  ctx.lineTo(p.w - 11, 106); ctx.lineTo(p.w - 6, 124);
-  ctx.lineTo(p.w - 34, 133); ctx.lineTo(p.w - 18, 144); ctx.lineTo(p.w - 42, 152);
-  ctx.lineTo(p.w - 26, p.h);
+  ctx.lineTo(p.w - 4, 24); ctx.lineTo(p.w - 12, 48); ctx.lineTo(p.w - 5, 74);
+  ctx.lineTo(p.w - 11, 98); ctx.lineTo(p.w - 6, 118);
+  ctx.lineTo(p.w - 38, 128); ctx.lineTo(p.w - 20, 138); ctx.lineTo(p.w - 44, 146);
+  ctx.lineTo(p.w - 28, p.h);
   ctx.lineTo(0, p.h);
   ctx.closePath();
   const aged = ctx.createLinearGradient(0, 0, 0, p.h);
@@ -330,25 +332,24 @@ function drawPoster(ctx) {
   ctx.strokeStyle = P.paperShade; ctx.lineWidth = 2; ctx.stroke();
   ctx.strokeStyle = 'rgba(201,182,142,0.95)'; ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(p.w - 6, 124);
-  ctx.lineTo(p.w - 34, 133); ctx.lineTo(p.w - 18, 144); ctx.lineTo(p.w - 42, 152);
-  ctx.lineTo(p.w - 26, p.h);
+  ctx.moveTo(p.w - 6, 118);
+  ctx.lineTo(p.w - 38, 128); ctx.lineTo(p.w - 20, 138); ctx.lineTo(p.w - 44, 146);
+  ctx.lineTo(p.w - 28, p.h);
   ctx.stroke();
   // oxblood rule under the masthead, tape at the corners, one brass pin
-  rect(ctx, 9, 34, p.w - 30, 3, P.rustDark);
+  rect(ctx, 10, 33, p.w - 32, 3, P.rustDark);
   rect(ctx, 8, -6, 30, 12, 'rgba(224,200,140,0.65)');
   rect(ctx, p.w - 46, -6, 30, 12, 'rgba(224,200,140,0.65)');
   ctx.fillStyle = P.brass;
   ctx.beginPath(); ctx.arc(14, 10, 3.4, 0, Math.PI * 2); ctx.fill();
-  text(ctx, 'NIGHT FERRY', 10, 27, 'bold 19px Georgia, serif', P.rustDark);
-  text(ctx, 'departures · pier 2', 10, 50, 'italic 12px Georgia, serif', P.ink);
+  text(ctx, 'NIGHT FERRY', 11, 26, 'bold 19px Georgia, serif', P.rustDark);
+  text(ctx, 'last boat · pier 2', 11, 50, 'italic 12.5px Georgia, serif', P.ink);
   const rows = ['19:40', '20:10', '20:40', '21:—'];
   rows.forEach((r, i) => {
-    const y = 80 + i * 23;
-    text(ctx, r, 12, y, i === 3 ? 'bold 23px "Courier New", monospace' : 'bold 19px "Courier New", monospace', i === 3 ? P.rustDark : P.ink);
-    if (i < 3) text(ctx, '· pier 2', 72, y, '11px Georgia, serif', '#6B5B3E');
+    const y = 76 + i * 23;
+    text(ctx, r, 12, y, i === 3 ? 'bold 27px "Courier New", monospace' : 'bold 21px "Courier New", monospace', i === 3 ? P.rustDark : P.ink);
+    if (i < 3) text(ctx, '· pier 2', 84, y, '11.5px Georgia, serif', '#6B5B3E');
   });
-  text(ctx, 'last boat', 10, p.h - 8, 'italic bold 12px Georgia, serif', P.rustDark);
   ctx.restore();
 }
 
@@ -485,7 +486,7 @@ function drawCalendar(ctx) {
     for (let col = 0; col < 7; col++) {
       const d = r * 7 + col + 1;
       if (d > 31) break;
-      if (d === 22) {
+      if (d === 21) {
         ctx.fillStyle = 'rgba(165,71,47,0.22)';
         ctx.beginPath(); ctx.arc(c.x + 13 + col * 13, c.y + 46 + r * 16.5, 8.5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = P.rustDark;
@@ -495,7 +496,7 @@ function drawCalendar(ctx) {
     }
   }
   ctx.strokeStyle = P.rustDark; ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.arc(c.x + 13 + 0 * 13, c.y + 46 + 3 * 16.5, 8.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(c.x + 13 + 6 * 13, c.y + 46 + 2 * 16.5, 8.5, 0, Math.PI * 2); ctx.stroke();
   text(ctx, 'tonight circled', c.x + c.w / 2, c.y + c.h - 6, 'italic 10px Georgia, serif', '#6B5B3E', 'center');
 }
 
@@ -586,22 +587,25 @@ function drawPipesAndGauges(ctx) {
   rect(ctx, 994, y, 3, 96, 'rgba(191,216,210,0.22)');
   gauge(ctx, 662, 384, 30, 'STEAM', -0.7);
   gauge(ctx, 752, 384, 30, 'TIDE', 0.55);
-  // red valve wheel
-  const vx = 840, vy = 378;
-  rect(ctx, vx - 4, vy - 44, 8, 24, P.steelDark);
+  // red steam valve wheel — small, spoked and tagged, so it never reads
+  // as a fourth dial beside the safe
+  const vx = 824, vy = 372;
+  rect(ctx, vx - 3.5, y + 13, 7, vy - 15 - (y + 13), P.steelDark);
   ctx.strokeStyle = '#8E3B28';
-  ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.arc(vx, vy, 23, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(vx, vy, 15, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 3.4;
   for (let i = 0; i < 3; i++) {
     const a = i * (Math.PI * 2 / 3) + 0.4;
     ctx.beginPath();
-    ctx.moveTo(vx - Math.cos(a) * 21, vy - Math.sin(a) * 21);
-    ctx.lineTo(vx + Math.cos(a) * 21, vy + Math.sin(a) * 21);
+    ctx.moveTo(vx - Math.cos(a) * 13.5, vy - Math.sin(a) * 13.5);
+    ctx.lineTo(vx + Math.cos(a) * 13.5, vy + Math.sin(a) * 13.5);
     ctx.stroke();
   }
   ctx.fillStyle = P.brassDark;
-  ctx.beginPath(); ctx.arc(vx, vy, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(vx, vy, 4.6, 0, Math.PI * 2); ctx.fill();
+  box(ctx, vx - 36, vy + 20, 72, 14, P.brassDark, '#5C4517', 1);
+  text(ctx, 'STEAM VALVE', vx, vy + 30.5, 'bold 9px Georgia, serif', '#241708', 'center');
 }
 
 function gauge(ctx, cx, cy, r, label, needle) {
@@ -741,8 +745,8 @@ function drawBookshelf(ctx) {
     rect(ctx, b.x + 7, sy + 42, b.w - 14, 6, P.wood);
     grain(ctx, b.x + 7, sy + 42, b.w - 14, 6, '#170D05', false, 300 + shelf, 2);
   }
-  box(ctx, b.x + 34, b.y - 17, 90, 15, P.brassDark, '#5C4517', 1);
-  text(ctx, 'LOGBOOKS', b.x + b.w / 2, b.y - 6, 'bold 10px Georgia, serif', '#241708', 'center');
+  box(ctx, b.x + 43, b.y - 17, 72, 15, P.brassDark, '#5C4517', 1);
+  text(ctx, 'LOGBOOKS', b.x + b.w / 2, b.y - 6, 'bold 9.5px Georgia, serif', '#241708', 'center');
   // lit storm lantern on the shelf top, left corner
   const lx = b.x + 26, ly = b.y - 46;
   glow(ctx, lx, ly + 22, 62, 0.38);
@@ -754,10 +758,10 @@ function drawBookshelf(ctx) {
   ctx.strokeStyle = '#0E1114'; ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.arc(lx, ly + 2, 9, Math.PI, 0); ctx.stroke();
   // stub jars beside it
-  for (const [jx, col] of [[b.x + 96, '#B9A8C4'], [b.x + 122, '#9FB8A8']]) {
-    box(ctx, jx, b.y - 30, 20, 30, 'rgba(157,179,172,0.20)', 'rgba(191,216,210,0.5)', 1.5);
-    rect(ctx, jx + 3, b.y - 18, 14, 16, col);
-    rect(ctx, jx + 1, b.y - 34, 18, 5, P.brassDark);
+  for (const [jx, col] of [[b.x + 122, '#B9A8C4'], [b.x + 142, '#9FB8A8']]) {
+    box(ctx, jx, b.y - 30, 16, 30, 'rgba(157,179,172,0.20)', 'rgba(191,216,210,0.5)', 1.5);
+    rect(ctx, jx + 2.5, b.y - 18, 11, 16, col);
+    rect(ctx, jx + 1, b.y - 34, 14, 5, P.brassDark);
   }
 }
 
@@ -872,24 +876,24 @@ function drawLogbook(ctx, s) {
   if (has(s, 'page')) {
     // the recovered page lying on the counter left of the book, clear of
     // the poster above, the nameplate below and the book itself
-    const px = 300, py = 442;
-    box(ctx, px + 3, py + 4, 66, 40, P.shadow, null, 0);
-    const scrap = ctx.createLinearGradient(px, 0, px + 66, 0);
+    const px = 296, py = 446;
+    box(ctx, px + 3, py + 4, 76, 44, P.shadow, null, 0);
+    const scrap = ctx.createLinearGradient(px, 0, px + 76, 0);
     scrap.addColorStop(0, '#F6ECD2');
     scrap.addColorStop(1, '#E9D9B4');
-    box(ctx, px, py, 66, 40, scrap, P.paperShade, 1.5);
+    box(ctx, px, py, 76, 44, scrap, P.paperShade, 1.5);
     if (s.pageCleared) {
-      text(ctx, 'lamp 18:20', px + 6, py + 13, 'bold 10.5px Georgia, serif', P.ink);
-      text(ctx, 'bell 19:00', px + 6, py + 24, 'bold 10.5px Georgia, serif', P.ink);
-      text(ctx, 'gate 19:30', px + 6, py + 35, 'bold 10.5px Georgia, serif', P.ink);
+      text(ctx, 'lamp 18:20', px + 7, py + 15, 'bold 12px Georgia, serif', P.ink);
+      text(ctx, 'bell 19:00', px + 7, py + 28, 'bold 12px Georgia, serif', P.ink);
+      text(ctx, 'gate 19:30', px + 7, py + 41, 'bold 12px Georgia, serif', P.ink);
     } else {
-      text(ctx, 'the hour…', px + 6, py + 13, 'italic 10.5px Georgia, serif', P.ink);
+      text(ctx, 'the hour…', px + 7, py + 15, 'italic 12px Georgia, serif', P.ink);
       ctx.save();
       ctx.globalAlpha = 0.5; ctx.fillStyle = '#3E382C';
-      ctx.fillRect(px + 5, py + 17, 56, 7);
-      ctx.fillRect(px + 5, py + 26, 44, 7);
+      ctx.fillRect(px + 6, py + 19, 64, 8);
+      ctx.fillRect(px + 6, py + 29, 50, 8);
       ctx.restore();
-      text(ctx, '…the stub', px + 6, py + 39, 'italic 10.5px Georgia, serif', P.ink);
+      text(ctx, '…the stub', px + 7, py + 43, 'italic 12px Georgia, serif', P.ink);
     }
   }
 }
@@ -1009,9 +1013,9 @@ function drawMopBucket(ctx) {
 function drawRug(ctx) {
   const r = ROOM.rug;
   shadow(ctx, r.x + 4, r.y + r.h - 3, r.w, 8);
-  box(ctx, r.x, r.y, r.w, r.h, '#4E2018', '#2E100A', 3);
-  box(ctx, r.x + 10, r.y + 8, r.w - 20, r.h - 16, '#5E2A1E', '#8A6A2F', 2);
-  box(ctx, r.x + 22, r.y + 15, r.w - 44, r.h - 30, '#55241A', 'rgba(217,169,78,0.35)', 1.5);
+  box(ctx, r.x, r.y, r.w, r.h, '#4A2A22', '#2E1A14', 3);
+  box(ctx, r.x + 10, r.y + 8, r.w - 20, r.h - 16, '#57332A', '#8A6A2F', 2);
+  box(ctx, r.x + 22, r.y + 15, r.w - 44, r.h - 30, '#4F2E26', 'rgba(217,169,78,0.35)', 1.5);
   // diamond medallions in faded gold and teal
   for (let x = r.x + 52; x < r.x + r.w - 40; x += 52) {
     ctx.strokeStyle = 'rgba(217,169,78,0.55)'; ctx.lineWidth = 2;
@@ -1030,7 +1034,7 @@ function drawRug(ctx) {
     ctx.beginPath(); ctx.moveTo(r.x + r.w, y); ctx.lineTo(r.x + r.w + 9, y); ctx.stroke();
   }
   // one lifted corner — the searchable tell
-  ctx.fillStyle = '#3A1810';
+  ctx.fillStyle = '#38221C';
   ctx.beginPath();
   ctx.moveTo(r.x + r.w - 4, r.y + r.h - 4);
   ctx.lineTo(r.x + r.w - 46, r.y + r.h - 4);
@@ -1104,10 +1108,10 @@ function drawCashChest(ctx, s) {
   box(ctx, c.x, c.y, c.w, c.h, iron, '#05090C', 3);
   box(ctx, c.x + 8, c.y + 8, c.w - 16, c.h - 16, null, 'rgba(157,179,172,0.20)', 1.5);
   rivets(ctx, c.x + 13, c.y + 13, c.w - 26, c.h - 26, 30);
-  // brass plate
-  box(ctx, c.x + 34, c.y + 14, c.w - 68, 24, P.brass, P.brassDark, 1.5);
-  text(ctx, 'CASH DRAWER', c.x + c.w / 2, c.y + 31, 'bold 15px Georgia, serif', '#3A2A08', 'center');
-  text(ctx, 'No. 2', c.x + 22, c.y + 31, 'bold 10px Georgia, serif', 'rgba(239,227,196,0.65)', 'center');
+  // brass plate, number engraved inside it so nothing clips the frame
+  box(ctx, c.x + 18, c.y + 14, c.w - 36, 24, P.brass, P.brassDark, 1.5);
+  text(ctx, 'No. 2', c.x + 36, c.y + 30, 'bold 10.5px Georgia, serif', '#5C4517', 'center');
+  text(ctx, 'CASH DRAWER', c.x + c.w / 2 + 14, c.y + 31, 'bold 15px Georgia, serif', '#3A2A08', 'center');
   // keyhole escutcheon above the keypad
   ctx.fillStyle = P.brass;
   ctx.beginPath(); ctx.arc(c.x + c.w / 2, c.y + 54, 11, 0, Math.PI * 2); ctx.fill();
@@ -1140,8 +1144,9 @@ export function drawKeypadGrid(ctx, x, y, s, lit, compact = false) {
   const dim = s.elapsed < s.keypadDimUntil;
   const dw = kw * 3 + gap * 2;
   box(ctx, x - 5, y - 36, dw + 10, 30, '#0B100C', '#05090C', 2);
-  const shown = s.keypadTarget === 'cash' ? s.keypadEntry : '';
-  text(ctx, shown.padEnd(4, '·').split('').join(' '), x + dw / 2, y - 14, 'bold 17px "Courier New", monospace', dim ? '#5C6E52' : '#A8E88A', 'center');
+  // after a successful entry the display holds the code that opened it
+  const shown = s.cashOpen ? CHAIN.keypadCode : s.keypadTarget === 'cash' ? s.keypadEntry : '';
+  text(ctx, shown.padEnd(4, '·').split('').join(' '), x + dw / 2, y - 13, 'bold 20px "Courier New", monospace', dim ? '#5C6E52' : '#A8E88A', 'center');
   if (lit) glow(ctx, x + dw / 2, y + 52, 86, 0.14);
   const labels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '✓'];
   labels.forEach((lab, i) => {
@@ -1185,7 +1190,6 @@ function drawSafe(ctx, s) {
     // the opened cavity sits behind the rings, which stay readable
     box(ctx, f.x + 24, f.y + 122, f.w - 48, 62, '#081014', '#04090C', 2);
     box(ctx, f.x + 24, f.y + 122, f.w - 48, 62, null, 'rgba(217,169,78,0.25)', 1);
-    text(ctx, 'open — empty', f.x + f.w / 2, f.y + 178, 'italic bold 12.5px Georgia, serif', P.cream, 'center');
   }
   // brass three-ring dial with engraved ticks
   const cx = f.x + f.w / 2, cy = f.y + 152;
@@ -1224,6 +1228,16 @@ function drawSafe(ctx, s) {
   // it reveals whether the routine was followed
   box(ctx, cx - 24, f.y + 196, 48, 16, P.brass, P.brassDark, 2);
   rect(ctx, cx - 24, f.y + 196, 48, 4, 'rgba(255,243,196,0.55)');
+  if (s.safeOpen) {
+    // brass plate riveted inside the cavity: the door dial's own glyphs
+    // and digits, revealed only once the safe is open
+    box(ctx, f.x + 26, f.y + 164, f.w - 52, 20, P.brass, P.brassDark, 1.5);
+    ctx.fillStyle = '#5C4517';
+    for (const rx of [f.x + 33, f.x + f.w - 33]) {
+      ctx.beginPath(); ctx.arc(rx, f.y + 174, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    text(ctx, 'EMBER 4 · ASH 7 · TIDE 2', cx, f.y + 178.5, 'bold 12.5px Georgia, serif', '#3A2A08', 'center');
+  }
   text(ctx, 'KEEPER ONLY', f.x + f.w / 2, f.y + f.h - 3, 'bold 8px Georgia, serif', 'rgba(239,227,196,0.5)', 'center');
 }
 
@@ -1276,6 +1290,9 @@ function drawDoor(ctx, s) {
   shadow(ctx, d.x + 10, d.y + 10, d.w, d.h);
   box(ctx, d.x - 9, d.y - 9, d.w + 18, d.h + 9, P.woodDark, '#0E0702', 3);
   grain(ctx, d.x - 9, d.y - 9, d.w + 18, 12, '#0E0702', false, 701, 3);
+  // worn brass trim so the frame reads against the dark boards
+  box(ctx, d.x - 5, d.y - 5, d.w + 10, d.h + 5, null, 'rgba(217,169,78,0.55)', 2.5);
+  box(ctx, d.x - 12, d.y - 12, d.w + 24, d.h + 12, null, 'rgba(217,169,78,0.22)', 1.5);
   let lockShift = 0;
   if (s.escaped) {
     // standing open: the door swung toward the viewer, foreshortened on
@@ -1303,10 +1320,14 @@ function drawDoor(ctx, s) {
   drawLock1(ctx, s, lockShift);
   drawBoltLock(ctx, s, lockShift);
   drawLock3(ctx, s, lockShift);
-  // EXIT plate at the foot of the door
-  const ex = s.escaped ? d.x + 62 : d.x + d.w / 2;
-  box(ctx, ex - 44, d.y + d.h - 34, 88, 21, '#0E2A26', P.brassDark, 1.5);
-  text(ctx, s.escaped ? 'OUT →' : 'EXIT · PIER 2', ex, d.y + d.h - 19, 'bold 12.5px Georgia, serif', '#A8E88A', 'center');
+  // lit EXIT sign above the door, left of where the hint pill appears;
+  // once escaped the settlement strip carries the word instead
+  if (!s.escaped) {
+    const ex = d.x + 53;
+    glow(ctx, ex, d.y - 14, 74, 0.30);
+    box(ctx, ex - 55, d.y - 24, 110, 22, '#0A2E1E', P.brass, 2);
+    text(ctx, 'EXIT · PIER 2', ex, d.y - 8.5, 'bold 13.5px Georgia, serif', '#B8FF9A', 'center');
+  }
 }
 
 // What the open doorway shows: dawn sky, the pier, the ferry still there.
@@ -1418,6 +1439,7 @@ function boltPlate(ctx, x, y, n, label) {
 
 function drawLock1(ctx, s, dx = 0) {
   const x = 1072 + dx, y = 128;
+  glow(ctx, x + 56, y + 46, 78, 0.20);
   boltPlate(ctx, x, y, 1, 'PADLOCK');
   box(ctx, x + 4, y + 27, 104, 15, '#2A3438', '#0E1418', 2);
   rivets(ctx, x + 10, y + 34.5, 92, 0, 30);
@@ -1457,12 +1479,14 @@ function drawLock1(ctx, s, dx = 0) {
 // Lock 2: a keyed bolt — brass keyway, sliding bolt bar, no digit grid.
 function drawBoltLock(ctx, s, dx = 0) {
   const x = 1064 + dx, y = 292;
+  glow(ctx, x + 64, y + 74, 92, 0.20);
   boltPlate(ctx, x + 8, y, 2, 'BOLT');
   const iron = ctx.createLinearGradient(x, 0, x + 128, 0);
-  iron.addColorStop(0, '#141A1E');
-  iron.addColorStop(0.5, '#232D33');
-  iron.addColorStop(1, '#10161A');
+  iron.addColorStop(0, '#1C262C');
+  iron.addColorStop(0.5, '#2C3A42');
+  iron.addColorStop(1, '#161E24');
   box(ctx, x, y + 27, 128, 101, iron, '#05090C', 2);
+  box(ctx, x + 3, y + 30, 122, 95, null, 'rgba(217,169,78,0.45)', 1.5);
   rivets(ctx, x + 9, y + 36, 110, 83, 36);
   // bolt bar: shot across when locked, slid back when open
   const bx = s.boltOpen ? x + 8 : x + 36;
@@ -1489,28 +1513,74 @@ function drawBoltLock(ctx, s, dx = 0) {
 
 // Lock 3: the door dial bolt — three ring windows and a pull bar. The
 // windows sit at x=1080+i*34, y=490, 30×26 (keypad.js owns the clicks).
+// Its glyphs are ember/ash/tide, not the safe's lamp/bell/gate, so the
+// two dials never read as one mechanism.
 function drawLock3(ctx, s, dx = 0) {
   const x = 1072 + dx, y = 462;
+  glow(ctx, x + 56, y + 66, 86, 0.20);
   boltPlate(ctx, x, y, 3, 'DIAL');
   const iron = ctx.createLinearGradient(x, 0, x + 112, 0);
-  iron.addColorStop(0, '#141A1E');
-  iron.addColorStop(0.5, '#232D33');
-  iron.addColorStop(1, '#10161A');
+  iron.addColorStop(0, '#1C262C');
+  iron.addColorStop(0.5, '#2C3A42');
+  iron.addColorStop(1, '#161E24');
   box(ctx, x, y + 25, 112, 87, iron, '#05090C', 2);
-  const glyphs = ['LAMP', 'BELL', 'GATE'];
+  box(ctx, x + 3, y + 28, 106, 81, null, s.dialBoltOpen ? 'rgba(127,191,106,0.65)' : 'rgba(217,169,78,0.45)', 1.5);
+  const glyphs = ['EMBER', 'ASH', 'TIDE'];
   glyphs.forEach((g, i) => {
     const wx = 1080 + dx + i * 34, wy = 490;
     const d = s.doorDial[i];
     box(ctx, wx, wy, 30, 26, s.boltOpen ? '#0B100C' : '#1A2226', '#05090C', 1.5);
-    box(ctx, wx, wy, 30, 26, null, s.boltOpen ? 'rgba(217,169,78,0.4)' : 'rgba(157,179,172,0.25)', 1);
+    box(ctx, wx, wy, 30, 26, null, s.dialBoltOpen ? 'rgba(127,191,106,0.8)' : s.boltOpen ? 'rgba(217,169,78,0.4)' : 'rgba(157,179,172,0.25)', 1);
     text(ctx, d === null ? '—' : String(d), wx + 15, wy + 20, 'bold 19px "Courier New", monospace', s.boltOpen ? '#FFC35C' : '#6E7E76', 'center');
-    text(ctx, g, wx + 15, wy + 37, 'bold 7.5px Georgia, serif', P.cream, 'center');
+    drawDoorGlyph(ctx, g, wx + 5.5, wy + 33);
+    text(ctx, g, wx + 10.5, wy + 37, g === 'EMBER' ? 'bold 7px Georgia, serif' : 'bold 7.5px Georgia, serif', P.cream, 'left');
   });
-  // pull bar: slid when the bolt is drawn
-  const px = s.dialBoltOpen ? x + 12 : x + 26;
-  box(ctx, px, y + 82, 62, 13, s.dialBoltOpen ? '#7FBF6A' : P.brass, P.brassDark, 1.5);
-  rect(ctx, px, y + 82, 62, 3.4, 'rgba(255,243,196,0.45)');
-  text(ctx, s.dialBoltOpen ? 'OPEN' : s.boltOpen ? 'pull' : 'pinned', x + 56, y + 79, 'bold 11px Georgia, serif', s.dialBoltOpen ? '#A8E88A' : P.dawn, 'center');
+  // pull bar in its slot: shot right when locked, retracted left with
+  // the empty slot showing when the bolt is drawn
+  box(ctx, x + 10, y + 84, 92, 17, '#0B100C', '#05090C', 1.5);
+  const px = s.dialBoltOpen ? x + 12 : x + 38;
+  box(ctx, px, y + 86, 62, 13, s.dialBoltOpen ? '#7FBF6A' : P.brass, P.brassDark, 1.5);
+  rect(ctx, px, y + 86, 62, 3.4, 'rgba(255,243,196,0.45)');
+  if (s.dialBoltOpen) {
+    ctx.fillStyle = '#7FBF6A';
+    ctx.beginPath(); ctx.arc(x + 30, y + 74, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0A2E1E'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + 26.5, y + 74); ctx.lineTo(x + 29, y + 76.5); ctx.lineTo(x + 34, y + 71);
+    ctx.stroke();
+    text(ctx, 'OPEN', x + 64, y + 80, 'bold 15px Georgia, serif', '#A8E88A', 'center');
+  } else {
+    text(ctx, s.boltOpen ? 'pull' : 'pinned', x + 56, y + 79, 'bold 11.5px Georgia, serif', P.dawn, 'center');
+  }
+}
+
+// Tiny ember/ash/tide marks for the Lock 3 windows.
+function drawDoorGlyph(ctx, glyph, x, y) {
+  ctx.save();
+  ctx.strokeStyle = '#E8BE62'; ctx.fillStyle = '#E8BE62'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  if (glyph === 'EMBER') {
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.quadraticCurveTo(x + 3.4, y - 1, x + 2.2, y + 2.4);
+    ctx.quadraticCurveTo(x + 1, y + 4.6, x - 1.6, y + 3.4);
+    ctx.quadraticCurveTo(x - 3.6, y + 1, x, y - 5);
+    ctx.fill();
+  } else if (glyph === 'ASH') {
+    ctx.beginPath();
+    ctx.moveTo(x - 4.4, y + 3.6);
+    ctx.quadraticCurveTo(x, y - 3.4, x + 4.4, y + 3.6);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 2.6, y - 3.6, 1.1, 0, Math.PI * 2); ctx.fill();
+  } else {
+    for (const dy of [-2.6, 1.8]) {
+      ctx.beginPath();
+      ctx.moveTo(x - 4.4, y + dy);
+      ctx.quadraticCurveTo(x - 2.2, y + dy - 2.6, x, y + dy);
+      ctx.quadraticCurveTo(x + 2.2, y + dy + 2.6, x + 4.4, y + dy);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 // Moonlight shaft from the window, lamp warmth, and a vignette that

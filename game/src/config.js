@@ -40,7 +40,7 @@ export const PALETTE = {
   woodLight: '#6B4A28',
   dawn: '#F7DFA8',
   dawnSky: '#F2C98A',
-  glow: '#FFB84D',
+  glow: '#FFC478',
   cream: '#EFE3C4',
   muted: '#9DB3AC',
 };
@@ -52,7 +52,7 @@ export const ROOM = {
   floorTop: 640,
   inventoryTop: 736,
   window: { x: 44, y: 92, w: 392, h: 352 },
-  poster: { x: 298, y: 268, w: 118, h: 162 },
+  poster: { x: 268, y: 276, w: 146, h: 152 },
   desk: { x: 196, y: 462, w: 300, h: 178 },
   logbook: { x: 372, y: 428, w: 120, h: 52 },
   deskDrawer: { x: 232, y: 516, w: 150, h: 62 },
@@ -84,6 +84,10 @@ export const CHAIN = {
   stubMinutes: '10',
   keypadCode: '2110',
   dialGlyphs: ['lamp', 'bell', 'gate'],
+  // Lock 3 wears different glyphs from the safe (ember/ash/tide, engraved
+  // on the brass plate inside the safe) so the two dials never read as
+  // one mechanism with two codes; the digits are the same 4-7-2.
+  doorGlyphs: ['ember', 'ash', 'tide'],
   dialSolution: [4, 7, 2],
   routineTimes: ['18:20', '19:00', '19:30'],
   maxWrongTries: 30,
@@ -102,7 +106,7 @@ export const ITEMS = {
 
 // Clickable regions, in Tab order. rects are [x, y, w, h].
 export const HOTSPOTS = [
-  { id: 'poster', label: 'Timetable poster', rect: [298, 268, 118, 162] },
+  { id: 'poster', label: 'Timetable poster', rect: [268, 276, 146, 152] },
   { id: 'logbook', label: 'Open logbook', rect: [372, 428, 120, 52] },
   { id: 'deskDrawer', label: 'Desk drawer', rect: [232, 516, 150, 62] },
   { id: 'plant', label: 'Fern in a rust pot', rect: [504, 470, 96, 170] },

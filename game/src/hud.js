@@ -187,14 +187,14 @@ export function drawItemGlyph(ctx, item, x, y, onLight = false) {
     ctx.beginPath(); ctx.moveTo(8, 5); ctx.lineTo(9, 11); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(13, 6); ctx.lineTo(14, 12); ctx.stroke();
   } else if (glyph === 'stub') {
-    ctx.fillStyle = '#C9B4DC'; ctx.fillRect(-15, -9, 30, 18);
+    ctx.fillStyle = '#C9B4DC'; ctx.fillRect(-18, -11, 36, 22);
     ctx.strokeStyle = 'rgba(46,42,32,0.55)'; ctx.lineWidth = 1.5;
-    ctx.strokeRect(-15, -9, 30, 18);
+    ctx.strokeRect(-18, -11, 36, 22);
     ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.moveTo(5, -9); ctx.lineTo(5, 9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(7, -11); ctx.lineTo(7, 11); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = P.ink; ctx.font = 'bold 11px "Courier New", monospace'; ctx.textAlign = 'center';
-    ctx.fillText(':10', -5, 4);
+    ctx.fillStyle = P.ink; ctx.font = 'bold 15px "Courier New", monospace'; ctx.textAlign = 'center';
+    ctx.fillText(':10', -5.5, 5.5);
   } else if (glyph === 'page') {
     ctx.fillStyle = '#F2E7CE'; ctx.fillRect(-11, -12, 22, 24);
     ctx.strokeStyle = P.paperShade; ctx.lineWidth = 1.5; ctx.strokeRect(-11, -12, 22, 24);
@@ -205,17 +205,19 @@ export function drawItemGlyph(ctx, item, x, y, onLight = false) {
   } else if (glyph === 'card') {
     // the routine card: three scrambled glyph rows (bell 7, gate 2,
     // lamp 4) — values without order, never a ready-made 4-7-2
-    ctx.fillStyle = '#E8D9B0'; ctx.fillRect(-18, -13, 36, 26);
-    ctx.strokeStyle = 'rgba(46,42,32,0.55)'; ctx.lineWidth = 1.5; ctx.strokeRect(-18, -13, 36, 26);
+    ctx.fillStyle = '#E8D9B0'; ctx.fillRect(-22, -14, 44, 28);
+    ctx.strokeStyle = 'rgba(46,42,32,0.55)'; ctx.lineWidth = 1.5; ctx.strokeRect(-22, -14, 44, 28);
     const rows = [['bell', '7'], ['gate', '2'], ['lamp', '4']];
     rows.forEach(([g, d], i) => {
-      const ry = -7.5 + i * 7.5;
-      ctx.strokeStyle = '#7A5C1E'; ctx.fillStyle = '#7A5C1E'; ctx.lineWidth = 1.4;
-      if (g === 'lamp') { ctx.beginPath(); ctx.arc(-10, ry, 2.6, 0, Math.PI * 2); ctx.fill(); }
-      else if (g === 'bell') { ctx.beginPath(); ctx.arc(-10, ry + 1, 3.2, Math.PI, 0); ctx.fill(); }
-      else ctx.strokeRect(-13, ry - 2.8, 6.4, 5.6);
-      ctx.fillStyle = P.ink; ctx.font = 'bold 9px "Courier New", monospace'; ctx.textAlign = 'center';
-      ctx.fillText(d, 6, ry + 3);
+      const ry = -8.5 + i * 8.5;
+      ctx.strokeStyle = '#7A5C1E'; ctx.fillStyle = '#7A5C1E'; ctx.lineWidth = 1.5;
+      if (g === 'lamp') { ctx.beginPath(); ctx.arc(-16, ry, 3, 0, Math.PI * 2); ctx.fill(); }
+      else if (g === 'bell') { ctx.beginPath(); ctx.arc(-16, ry + 1, 3.6, Math.PI, 0); ctx.fill(); }
+      else ctx.strokeRect(-19.5, ry - 3.2, 7, 6.4);
+      ctx.fillStyle = P.ink; ctx.font = 'bold 8.5px Georgia, serif'; ctx.textAlign = 'left';
+      ctx.fillText(g, -10, ry + 3);
+      ctx.font = 'bold 12px "Courier New", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(d, 15, ry + 4);
     });
   } else if (glyph === 'ribbon') {
     ctx.strokeStyle = onLight ? '#33302A' : '#0E1114'; ctx.lineWidth = 5.4;

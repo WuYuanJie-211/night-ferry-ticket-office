@@ -154,7 +154,7 @@ export function openDeskDrawer(s) {
   give(s, 'stub', 300, 540);
   give(s, 'page', 320, 545);
   give(s, 'card', 340, 550);
-  say(s, 'Inside: a ticket stub torn at ":10", a logbook page, and a routine card.');
+  say(s, 'Brass key in hand. Inside the drawer: a stub torn at ":10", a logbook page, a routine card.');
   s.stage = 'drawer';
   return { ok: true, sound: 'clunk' };
 }
@@ -224,14 +224,14 @@ export function cycleDoorDial(s, ring, dir = 1) {
   if (s.doorDialLockedOut) return refuse(s, 'The dial has seized for this shift.');
   for (let j = 0; j < ring; j++) {
     if (s.doorDial[j] === null) {
-      return refuse(s, `The ${CHAIN.dialGlyphs[ring]} ring will not turn yet — the keeper's order holds it.`);
+      return refuse(s, `The ${CHAIN.doorGlyphs[ring]} ring will not turn yet — the keeper's order holds it.`);
     }
   }
   const cur = s.doorDial[ring];
   const next = cur === null ? (dir > 0 ? 0 : 9) : (cur + dir + 10) % 10;
   s.doorDial[ring] = next;
   changed(s);
-  say(s, `The ${CHAIN.dialGlyphs[ring]} ring turns to ${next}.`);
+  say(s, `The ${CHAIN.doorGlyphs[ring]} ring turns to ${next}.`);
   return { ok: true, sound: 'click' };
 }
 
@@ -245,7 +245,7 @@ export function pullDialBolt(s) {
       s.doorDialLockedOut = true;
       say(s, 'Thirty wrong pulls. The dial seizes for the shift.');
     } else {
-      say(s, 'The bolt clunks and holds. The rings are not set by the routine.');
+      say(s, 'The bolt clunks and holds. The rings are not set by the plate.');
     }
     return { ok: false, sound: 'clunk' };
   }

@@ -567,7 +567,9 @@ function drawNoticeBoard(ctx) {
     ctx.beginPath(); ctx.arc(0, -h / 2 + 4, 3, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
-  text(ctx, 'NOTICES', n.x + n.w / 2, n.y + n.h - 1, 'bold 9px Georgia, serif', P.cream, 'center');
+  // brass plate on the board's bottom rail, wholly inside the frame
+  box(ctx, n.x + 36, n.y + n.h - 15, 60, 12, P.brassDark, '#5C4517', 1);
+  text(ctx, 'NOTICES', n.x + n.w / 2, n.y + n.h - 5.5, 'bold 9px Georgia, serif', '#241708', 'center');
 }
 
 // Steam pipe run with two brass gauges and a red valve wheel, over the
@@ -1144,9 +1146,26 @@ export function drawKeypadGrid(ctx, x, y, s, lit, compact = false) {
   const dim = s.elapsed < s.keypadDimUntil;
   const dw = kw * 3 + gap * 2;
   box(ctx, x - 5, y - 36, dw + 10, 30, '#0B100C', '#05090C', 2);
-  // after a successful entry the display holds the code that opened it
-  const shown = s.cashOpen ? CHAIN.keypadCode : s.keypadTarget === 'cash' ? s.keypadEntry : '';
-  text(ctx, shown.padEnd(4, '·').split('').join(' '), x + dw / 2, y - 13, 'bold 20px "Courier New", monospace', dim ? '#5C6E52' : '#A8E88A', 'center');
+  const entry = s.keypadTarget === 'cash' ? s.keypadEntry : '';
+  if (!s.cashOpen && entry === '') {
+    // pre-entry the display reads intentionally locked — amber LOCKED
+    // with a padlock mark, never four blank dots that look broken, and
+    // never the code itself before it has been entered
+    const cx = x + dw / 2, cy = y - 21;
+    const amber = dim ? '#8A6F42' : '#FFC35C';
+    ctx.strokeStyle = amber; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(cx - 47, cy - 1, 5.5, Math.PI, 0); ctx.stroke();
+    box(ctx, cx - 54, cy - 1, 14, 11, amber, null, 0);
+    ctx.fillStyle = '#0B100C';
+    ctx.beginPath(); ctx.arc(cx - 47, cy + 3.4, 1.9, 0, Math.PI * 2); ctx.fill();
+    rect(ctx, cx - 47.9, cy + 4.6, 1.8, 3.4, '#0B100C');
+    text(ctx, 'LOCKED', cx + 9, cy + 6.5, 'bold 18px Georgia, serif', amber, 'center');
+  } else {
+    // partial entry shows its digits; after a successful entry the
+    // display holds the code that opened it
+    const shown = s.cashOpen ? CHAIN.keypadCode : entry;
+    text(ctx, shown.padEnd(4, '·').split('').join(' '), x + dw / 2, y - 13, 'bold 20px "Courier New", monospace', dim ? '#5C6E52' : '#A8E88A', 'center');
+  }
   if (lit) glow(ctx, x + dw / 2, y + 52, 86, 0.14);
   const labels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '✓'];
   labels.forEach((lab, i) => {
@@ -1192,8 +1211,8 @@ function drawSafe(ctx, s) {
     box(ctx, f.x + 24, f.y + 122, f.w - 48, 62, null, 'rgba(217,169,78,0.25)', 1);
   }
   // brass three-ring dial with engraved ticks
-  const cx = f.x + f.w / 2, cy = f.y + 152;
-  [40, 30, 20].forEach((r, i) => {
+  const cx = f.x + f.w / 2, cy = f.y + 150;
+  [37, 28, 19].forEach((r, i) => {
     const ring = ctx.createRadialGradient(cx - r * 0.4, cy - r * 0.4, 2, cx, cy, r);
     ring.addColorStop(0, i % 2 ? '#C49A42' : '#E8BE62');
     ring.addColorStop(1, i % 2 ? '#7A5C1E' : '#9A742F');
@@ -1222,12 +1241,12 @@ function drawSafe(ctx, s) {
   // index mark above the dial
   ctx.fillStyle = P.cream;
   ctx.beginPath();
-  ctx.moveTo(cx - 5, cy - 48); ctx.lineTo(cx + 5, cy - 48); ctx.lineTo(cx, cy - 41);
+  ctx.moveTo(cx - 5, cy - 45); ctx.lineTo(cx + 5, cy - 45); ctx.lineTo(cx, cy - 38);
   ctx.closePath(); ctx.fill();
   // handle: plain brass whether the rings are set or not — only pulling
   // it reveals whether the routine was followed
-  box(ctx, cx - 24, f.y + 196, 48, 16, P.brass, P.brassDark, 2);
-  rect(ctx, cx - 24, f.y + 196, 48, 4, 'rgba(255,243,196,0.55)');
+  box(ctx, cx - 24, f.y + 190, 48, 14, P.brass, P.brassDark, 2);
+  rect(ctx, cx - 24, f.y + 190, 48, 4, 'rgba(255,243,196,0.55)');
   if (s.safeOpen) {
     // brass plate riveted inside the cavity: the door dial's own glyphs
     // and digits, revealed only once the safe is open
@@ -1238,7 +1257,10 @@ function drawSafe(ctx, s) {
     }
     text(ctx, 'EMBER 4 · ASH 7 · TIDE 2', cx, f.y + 178.5, 'bold 12.5px Georgia, serif', '#3A2A08', 'center');
   }
-  text(ctx, 'KEEPER ONLY', f.x + f.w / 2, f.y + f.h - 3, 'bold 8px Georgia, serif', 'rgba(239,227,196,0.5)', 'center');
+  // maker's plate on the bottom rail, wholly inside the safe frame
+  // with margin on every side — never clipped by the floor line
+  box(ctx, cx - 44, f.y + f.h - 18, 88, 13, P.brassDark, '#5C4517', 1);
+  text(ctx, 'KEEPER ONLY', cx, f.y + f.h - 8, 'bold 9.5px Georgia, serif', '#241708', 'center');
 }
 
 function drawGlyph(ctx, glyph, x, y) {
@@ -1518,9 +1540,9 @@ function drawBoltLock(ctx, s, dx = 0) {
     ctx.beginPath();
     ctx.moveTo(x + 32.5, y + 119); ctx.lineTo(x + 35, y + 121.5); ctx.lineTo(x + 40, y + 116);
     ctx.stroke();
-    text(ctx, 'OPEN', x + 72, y + 124, 'bold 15px Georgia, serif', '#A8E88A', 'center');
+    text(ctx, 'OPEN', x + 72, y + 122, 'bold 15px Georgia, serif', '#A8E88A', 'center');
   } else {
-    text(ctx, 'key', x + 64, y + 124, 'bold 12px Georgia, serif', P.dawn, 'center');
+    text(ctx, 'key', x + 64, y + 121, 'bold 12px Georgia, serif', P.dawn, 'center');
   }
 }
 

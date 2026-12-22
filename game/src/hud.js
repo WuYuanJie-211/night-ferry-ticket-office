@@ -82,9 +82,12 @@ function drawTopBar(ctx, s) {
   text(ctx, 'locks open', 1196, 46, '10.5px Georgia, serif', P.muted, 'center');
 }
 
+// The hint pill is anchored low right, inset from the frame above the
+// inventory bar — clear of the lit EXIT sign and the door furniture,
+// and still a full-size amber pill that reads at tile size.
 function drawHintButton(ctx, s, view) {
   if (!hintVisible(s)) return;
-  const x = 1124, y = 62, w = 144, h = 48;
+  const x = 1120, y = 676, w = 144, h = 48;
   roundRect(ctx, x, y, w, h, 24);
   ctx.fillStyle = view.focusId === 'hint' ? '#FFD98A' : P.timerAmber;
   ctx.fill();
@@ -257,23 +260,24 @@ function drawPickupFlight(ctx, s) {
   ctx.restore();
 }
 
-// Settlement: a slim strip under the top bar — the room, the open door
-// and the inventory all stay visible behind it.
+// Settlement: a slim inset strip under the top bar, ending well left
+// of the door — the lit EXIT sign, the clock, the open door and the
+// inventory all stay visible beside and behind it. The Play again
+// button lives inside the strip's right end (input.js owns its click).
 function drawSettlement(ctx, s) {
   const st = settlementStats(s);
-  const y = ROOM.hudHeight;
-  const strip = ctx.createLinearGradient(0, y, 1280, y);
+  const x = 14, y = ROOM.hudHeight + 6, w = 880, h = 48;
+  const strip = ctx.createLinearGradient(x, y, x + w, y);
   strip.addColorStop(0, 'rgba(10,20,20,0.96)');
   strip.addColorStop(0.75, 'rgba(20,32,30,0.96)');
   strip.addColorStop(1, 'rgba(74,52,24,0.96)');
-  ctx.fillStyle = strip;
-  ctx.fillRect(0, y, 1280, 56);
-  ctx.fillStyle = P.brass;
-  ctx.fillRect(0, y + 54, 1280, 2.5);
+  roundRect(ctx, x, y, w, h, 10);
+  ctx.fillStyle = strip; ctx.fill();
+  ctx.strokeStyle = P.brass; ctx.lineWidth = 2; ctx.stroke();
   const hintWord = st.hints === 1 ? 'hint' : 'hints';
-  text(ctx, `ESCAPED · ${st.time} · ${st.locks}/3 locks · ${st.hints} ${hintWord} · ${st.wrongTries} wrong tries`, 24, y + 38, 'bold 26px Georgia, serif', P.cream, 'left');
-  roundRect(ctx, 1064, y + 10, 192, 37, 9);
+  text(ctx, `ESCAPED · ${st.time} · ${st.locks}/3 locks · ${st.hints} ${hintWord} · ${st.wrongTries} wrong tries`, x + 16, y + 32, 'bold 26px Georgia, serif', P.cream, 'left');
+  roundRect(ctx, x + w - 208, y + 6, 192, 36, 9);
   ctx.fillStyle = '#1E4A46'; ctx.fill();
   ctx.strokeStyle = P.brass; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, 'Play again  (R)', 1160, y + 34, 'bold 16.5px Georgia, serif', P.cream, 'center');
+  text(ctx, 'Play again  (R)', x + w - 112, y + 29, 'bold 16.5px Georgia, serif', P.cream, 'center');
 }

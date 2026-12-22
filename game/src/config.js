@@ -119,5 +119,5 @@ export const HOTSPOTS = [
   { id: 'doorDial', label: 'Lock 3: door dial rings', rect: [1072, 490, 112, 54] },
   { id: 'lock3', label: 'Lock 3: dial bolt pull', rect: [1072, 544, 112, 30] },
   { id: 'door', label: 'Exit door', rect: [1012, 84, 232, 556] },
-  { id: 'hint', label: 'Hint', rect: [1124, 62, 144, 48] },
+  { id: 'hint', label: 'Hint', rect: [1120, 676, 144, 48] },
 ];

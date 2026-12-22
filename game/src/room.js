@@ -1320,14 +1320,13 @@ function drawDoor(ctx, s) {
   drawLock1(ctx, s, lockShift);
   drawBoltLock(ctx, s, lockShift);
   drawLock3(ctx, s, lockShift);
-  // lit EXIT sign above the door, left of where the hint pill appears;
-  // once escaped the settlement strip carries the word instead
-  if (!s.escaped) {
-    const ex = d.x + 53;
-    glow(ctx, ex, d.y - 14, 74, 0.30);
-    box(ctx, ex - 55, d.y - 24, 110, 22, '#0A2E1E', P.brass, 2);
-    text(ctx, 'EXIT · PIER 2', ex, d.y - 8.5, 'bold 13.5px Georgia, serif', '#B8FF9A', 'center');
-  }
+  // lit EXIT sign above the door — always up, and nothing else is
+  // anchored over it: the hint pill sits low right, the settlement
+  // strip is inset to the left, so the sign reads in every state
+  const ex = d.x + 53;
+  glow(ctx, ex, d.y - 14, 74, 0.30);
+  box(ctx, ex - 55, d.y - 24, 110, 22, '#0A2E1E', P.brass, 2);
+  text(ctx, 'EXIT · PIER 2', ex, d.y - 8.5, 'bold 13.5px Georgia, serif', '#B8FF9A', 'center');
 }
 
 // What the open doorway shows: dawn sky, the pier, the ferry still there.
@@ -1486,26 +1485,40 @@ function drawBoltLock(ctx, s, dx = 0) {
   iron.addColorStop(0.5, '#2C3A42');
   iron.addColorStop(1, '#161E24');
   box(ctx, x, y + 27, 128, 101, iron, '#05090C', 2);
-  box(ctx, x + 3, y + 30, 122, 95, null, 'rgba(217,169,78,0.45)', 1.5);
+  box(ctx, x + 3, y + 30, 122, 95, null, s.boltOpen ? 'rgba(127,191,106,0.65)' : 'rgba(217,169,78,0.45)', 1.5);
   rivets(ctx, x + 9, y + 36, 110, 83, 36);
-  // bolt bar: shot across when locked, slid back when open
-  const bx = s.boltOpen ? x + 8 : x + 36;
-  const bar = ctx.createLinearGradient(0, y + 44, 0, y + 63);
-  bar.addColorStop(0, '#7E97A2');
-  bar.addColorStop(0.5, '#4C606A');
-  bar.addColorStop(1, '#2E3E46');
-  box(ctx, bx, y + 44, 84, 19, bar, '#0E1418', 2);
+  // bolt slot, then the bar in it: shot right into the far guide when
+  // locked; drawn back short and green when open, the empty slot and
+  // the empty far guide showing — the same open language as Lock 3
+  box(ctx, x + 8, y + 44, 112, 19, '#0B100C', '#05090C', 1.5);
+  if (s.boltOpen) {
+    box(ctx, x + 10, y + 46, 44, 15, '#7FBF6A', P.brassDark, 1.5);
+    rect(ctx, x + 10, y + 46, 44, 3.4, 'rgba(255,243,196,0.45)');
+  } else {
+    const bar = ctx.createLinearGradient(0, y + 44, 0, y + 63);
+    bar.addColorStop(0, '#7E97A2');
+    bar.addColorStop(0.5, '#4C606A');
+    bar.addColorStop(1, '#2E3E46');
+    box(ctx, x + 36, y + 44, 84, 19, bar, '#0E1418', 2);
+  }
   box(ctx, x + 8, y + 40, 15, 27, P.steelDark, '#0E1418', 1.5);
   box(ctx, x + 105, y + 40, 15, 27, P.steelDark, '#0E1418', 1.5);
-  // keyway escutcheon
+  // keyway escutcheon; its ring turns green once the bolt is drawn
   ctx.fillStyle = P.brass;
   ctx.beginPath(); ctx.arc(x + 64, y + 90, 16, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = P.brassDark; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = s.boltOpen ? '#7FBF6A' : P.brassDark; ctx.lineWidth = 2.5; ctx.stroke();
   ctx.fillStyle = '#241708';
   ctx.beginPath(); ctx.arc(x + 64, y + 86, 4.6, 0, Math.PI * 2); ctx.fill();
   rect(ctx, x + 61.5, y + 88, 5, 11, '#241708');
   if (s.boltOpen) {
-    text(ctx, 'OPEN', x + 64, y + 124, 'bold 15px Georgia, serif', '#A8E88A', 'center');
+    // green check disc + OPEN, matching Lock 3's badge
+    ctx.fillStyle = '#7FBF6A';
+    ctx.beginPath(); ctx.arc(x + 36, y + 119, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0A2E1E'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + 32.5, y + 119); ctx.lineTo(x + 35, y + 121.5); ctx.lineTo(x + 40, y + 116);
+    ctx.stroke();
+    text(ctx, 'OPEN', x + 72, y + 124, 'bold 15px Georgia, serif', '#A8E88A', 'center');
   } else {
     text(ctx, 'key', x + 64, y + 124, 'bold 12px Georgia, serif', P.dawn, 'center');
   }
@@ -1513,74 +1526,46 @@ function drawBoltLock(ctx, s, dx = 0) {
 
 // Lock 3: the door dial bolt — three ring windows and a pull bar. The
 // windows sit at x=1080+i*34, y=490, 30×26 (keypad.js owns the clicks).
-// Its glyphs are ember/ash/tide, not the safe's lamp/bell/gate, so the
-// two dials never read as one mechanism.
+// Its rings are ember/ash/tide, not the safe's lamp/bell/gate, so the
+// two dials never read as one mechanism. The names sit centred under
+// their windows on clean iron — no glyph strokes crossing the text —
+// with clear air between the windows, the names and the pinned row.
 function drawLock3(ctx, s, dx = 0) {
   const x = 1072 + dx, y = 462;
   glow(ctx, x + 56, y + 66, 86, 0.20);
   boltPlate(ctx, x, y, 3, 'DIAL');
-  const iron = ctx.createLinearGradient(x, 0, x + 112, 0);
+  const iron = ctx.createLinearGradient(x - 8, 0, x + 120, 0);
   iron.addColorStop(0, '#1C262C');
   iron.addColorStop(0.5, '#2C3A42');
   iron.addColorStop(1, '#161E24');
-  box(ctx, x, y + 25, 112, 87, iron, '#05090C', 2);
-  box(ctx, x + 3, y + 28, 106, 81, null, s.dialBoltOpen ? 'rgba(127,191,106,0.65)' : 'rgba(217,169,78,0.45)', 1.5);
+  box(ctx, x - 8, y + 25, 128, 87, iron, '#05090C', 2);
+  box(ctx, x - 5, y + 28, 122, 81, null, s.dialBoltOpen ? 'rgba(127,191,106,0.65)' : 'rgba(217,169,78,0.45)', 1.5);
   const glyphs = ['EMBER', 'ASH', 'TIDE'];
   glyphs.forEach((g, i) => {
     const wx = 1080 + dx + i * 34, wy = 490;
     const d = s.doorDial[i];
-    box(ctx, wx, wy, 30, 26, s.boltOpen ? '#0B100C' : '#1A2226', '#05090C', 1.5);
-    box(ctx, wx, wy, 30, 26, null, s.dialBoltOpen ? 'rgba(127,191,106,0.8)' : s.boltOpen ? 'rgba(217,169,78,0.4)' : 'rgba(157,179,172,0.25)', 1);
-    text(ctx, d === null ? '—' : String(d), wx + 15, wy + 20, 'bold 19px "Courier New", monospace', s.boltOpen ? '#FFC35C' : '#6E7E76', 'center');
-    drawDoorGlyph(ctx, g, wx + 5.5, wy + 33);
-    text(ctx, g, wx + 10.5, wy + 37, g === 'EMBER' ? 'bold 7px Georgia, serif' : 'bold 7.5px Georgia, serif', P.cream, 'left');
+    box(ctx, wx, wy, 30, 22, s.boltOpen ? '#0B100C' : '#1A2226', '#05090C', 1.5);
+    box(ctx, wx, wy, 30, 22, null, s.dialBoltOpen ? 'rgba(127,191,106,0.8)' : s.boltOpen ? 'rgba(217,169,78,0.4)' : 'rgba(157,179,172,0.25)', 1);
+    text(ctx, d === null ? '—' : String(d), wx + 15, wy + 17, 'bold 18px "Courier New", monospace', s.boltOpen ? '#FFC35C' : '#6E7E76', 'center');
+    text(ctx, g, wx + 15, wy + 35, 'bold 9px Georgia, serif', P.cream, 'center');
   });
   // pull bar in its slot: shot right when locked, retracted left with
   // the empty slot showing when the bolt is drawn
-  box(ctx, x + 10, y + 84, 92, 17, '#0B100C', '#05090C', 1.5);
+  box(ctx, x + 10, y + 86, 92, 17, '#0B100C', '#05090C', 1.5);
   const px = s.dialBoltOpen ? x + 12 : x + 38;
-  box(ctx, px, y + 86, 62, 13, s.dialBoltOpen ? '#7FBF6A' : P.brass, P.brassDark, 1.5);
-  rect(ctx, px, y + 86, 62, 3.4, 'rgba(255,243,196,0.45)');
+  box(ctx, px, y + 88, 62, 13, s.dialBoltOpen ? '#7FBF6A' : P.brass, P.brassDark, 1.5);
+  rect(ctx, px, y + 88, 62, 3.4, 'rgba(255,243,196,0.45)');
   if (s.dialBoltOpen) {
     ctx.fillStyle = '#7FBF6A';
-    ctx.beginPath(); ctx.arc(x + 30, y + 74, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 30, y + 77, 6, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0A2E1E'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(x + 26.5, y + 74); ctx.lineTo(x + 29, y + 76.5); ctx.lineTo(x + 34, y + 71);
+    ctx.moveTo(x + 26.5, y + 77); ctx.lineTo(x + 29, y + 79.5); ctx.lineTo(x + 34, y + 74);
     ctx.stroke();
-    text(ctx, 'OPEN', x + 64, y + 80, 'bold 15px Georgia, serif', '#A8E88A', 'center');
+    text(ctx, 'OPEN', x + 64, y + 82, 'bold 15px Georgia, serif', '#A8E88A', 'center');
   } else {
-    text(ctx, s.boltOpen ? 'pull' : 'pinned', x + 56, y + 79, 'bold 11.5px Georgia, serif', P.dawn, 'center');
+    text(ctx, s.boltOpen ? 'pull' : 'pinned', x + 56, y + 80, 'bold 11.5px Georgia, serif', P.dawn, 'center');
   }
-}
-
-// Tiny ember/ash/tide marks for the Lock 3 windows.
-function drawDoorGlyph(ctx, glyph, x, y) {
-  ctx.save();
-  ctx.strokeStyle = '#E8BE62'; ctx.fillStyle = '#E8BE62'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-  if (glyph === 'EMBER') {
-    ctx.beginPath();
-    ctx.moveTo(x, y - 5);
-    ctx.quadraticCurveTo(x + 3.4, y - 1, x + 2.2, y + 2.4);
-    ctx.quadraticCurveTo(x + 1, y + 4.6, x - 1.6, y + 3.4);
-    ctx.quadraticCurveTo(x - 3.6, y + 1, x, y - 5);
-    ctx.fill();
-  } else if (glyph === 'ASH') {
-    ctx.beginPath();
-    ctx.moveTo(x - 4.4, y + 3.6);
-    ctx.quadraticCurveTo(x, y - 3.4, x + 4.4, y + 3.6);
-    ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.arc(x + 2.6, y - 3.6, 1.1, 0, Math.PI * 2); ctx.fill();
-  } else {
-    for (const dy of [-2.6, 1.8]) {
-      ctx.beginPath();
-      ctx.moveTo(x - 4.4, y + dy);
-      ctx.quadraticCurveTo(x - 2.2, y + dy - 2.6, x, y + dy);
-      ctx.quadraticCurveTo(x + 2.2, y + dy + 2.6, x + 4.4, y + dy);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
 }
 
 // Moonlight shaft from the window, lamp warmth, and a vignette that
@@ -1623,7 +1608,7 @@ function drawFocusRing(ctx, id) {
     doorDial: { x: 1072, y: 490, w: 112, h: 54 },
     lock3: { x: 1072, y: 544, w: 112, h: 30 },
     door: ROOM.door,
-    hint: { x: 1124, y: 62, w: 144, h: 48 },
+    hint: { x: 1120, y: 676, w: 144, h: 48 },
   };
   const r = rects[id];
   if (!r) return;

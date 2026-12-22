@@ -45,7 +45,7 @@ export function createInput(canvas, s, hooks) {
   function onPointer(e) {
     const { x, y } = toGame(e);
     if (s.escaped) {
-      if (x >= 1064 && x < 1256 && y >= 67 && y < 103) hooks.onRestart?.();
+      if (x >= 686 && x < 878 && y >= 70 && y < 106) hooks.onRestart?.();
       return;
     }
     const item = inventoryAt(x, y);

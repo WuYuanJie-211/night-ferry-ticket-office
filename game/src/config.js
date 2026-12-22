@@ -66,7 +66,7 @@ export const ROOM = {
   wallBell: { x: 524, y: 150, w: 44, h: 56 },
   ticketRack: { x: 470, y: 214, w: 118, h: 92 },
   tideChart: { x: 612, y: 170, w: 150, h: 118 },
-  calendar: { x: 786, y: 150, w: 104, h: 132 },
+  calendar: { x: 786, y: 150, w: 118, h: 132 },
   coatHook: { x: 916, y: 206, w: 84, h: 170 },
   crates: { x: 862, y: 362, w: 120, h: 54 },
   clock: { x: 956, y: 128, r: 47 },

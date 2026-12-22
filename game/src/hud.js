@@ -76,7 +76,7 @@ function drawTopBar(ctx, s) {
     ctx.stroke();
     ctx.fillStyle = open ? '#C4FFA8' : P.brass;
     ctx.fillRect(x + 19.5, y + 12, 17, 12);
-    text(ctx, label, x + 28, y + 35.5, 'bold 9.5px Georgia, serif', open ? '#C4FFA8' : P.cream, 'center');
+    text(ctx, label, x + 28, y + 35.5, `bold ${label.length > 6 ? 8.5 : 9.5}px Georgia, serif`, open ? '#C4FFA8' : P.cream, 'center');
   });
   text(ctx, `${locksOpened(s)}/3`, 1196, 31, 'bold 24px Georgia, serif', P.cream, 'center');
   text(ctx, 'locks open', 1196, 47, 'bold 11px Georgia, serif', P.muted, 'center');

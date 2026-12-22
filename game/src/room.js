@@ -481,13 +481,30 @@ function drawTideChart(ctx) {
   text(ctx, 'high water at dusk', t.x + 10, t.y + t.h - 7, 'italic 11.5px Georgia, serif', '#5C4A28');
 }
 
+// December calendar: each date sits in its own ruled cell — column pitch
+// 15.8px against a 13.2px two-digit Courier numeral, hairline rules in
+// the gaps — so two-digit dates never run together, even at tile size.
+// The 21st is circled in rust, matching the poster's torn 21: row.
 function drawCalendar(ctx) {
   const c = ROOM.calendar;
   shadow(ctx, c.x + 5, c.y + 7, c.w, c.h);
   box(ctx, c.x, c.y, c.w, c.h, '#FFF4D4', P.paperShade, 2);
   rect(ctx, c.x, c.y, c.w, 30, P.rustDark);
   text(ctx, 'DECEMBER', c.x + c.w / 2, c.y + 21, 'bold 15px Georgia, serif', P.cream, 'center');
-  ctx.fillStyle = '#4A3A1E';
+  const colX = (col) => c.x + 11 + col * 15.8;
+  const rowY = (r) => c.y + 50 + r * 16.5;
+  // ruled grid: hairlines midway between columns and rows
+  ctx.strokeStyle = 'rgba(74,58,30,0.20)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let col = 0; col < 6; col++) {
+    const gx = Math.round(colX(col) + 7.9) + 0.5;
+    ctx.moveTo(gx, c.y + 34); ctx.lineTo(gx, c.y + 118);
+  }
+  for (let r = 0; r < 4; r++) {
+    const gy = Math.round(rowY(r) + 4.6) + 0.5;
+    ctx.moveTo(c.x + 4, gy); ctx.lineTo(c.x + c.w - 4, gy);
+  }
+  ctx.stroke();
   ctx.font = 'bold 11px "Courier New", monospace';
   ctx.textAlign = 'center';
   for (let r = 0; r < 5; r++) {
@@ -495,16 +512,15 @@ function drawCalendar(ctx) {
       const d = r * 7 + col + 1;
       if (d > 31) break;
       if (d === 21) {
-        ctx.fillStyle = 'rgba(165,71,47,0.22)';
-        ctx.beginPath(); ctx.arc(c.x + 13 + col * 13, c.y + 46 + r * 16.5, 8.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = P.rustDark;
+        ctx.fillStyle = 'rgba(165,71,47,0.20)';
+        ctx.beginPath(); ctx.ellipse(colX(col), rowY(r) - 4, 9.2, 7.6, 0, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillText(String(d), c.x + 13 + col * 13, c.y + 50 + r * 16.5);
-      ctx.fillStyle = '#4A3A1E';
+      ctx.fillStyle = d === 21 ? P.rustDark : '#4A3A1E';
+      ctx.fillText(String(d), colX(col), rowY(r));
     }
   }
   ctx.strokeStyle = P.rustDark; ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.arc(c.x + 13 + 6 * 13, c.y + 46 + 2 * 16.5, 8.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(colX(6), rowY(2) - 4, 9.2, 7.6, 0, 0, Math.PI * 2); ctx.stroke();
   text(ctx, 'tonight circled', c.x + c.w / 2, c.y + c.h - 6, 'italic 10px Georgia, serif', '#6B5B3E', 'center');
 }
 
@@ -1472,7 +1488,8 @@ function drawDoorFurniture(ctx, x, y, w, h, s) {
 }
 
 // The lock column is the frame's hero: big brass medallion plates and
-// status pills that read LOCKED amber / OPEN green at tile size.
+// engraved status nameplates that read LOCKED amber / OPEN green at
+// tile size.
 function boltPlate(ctx, x, y, n, label) {
   const grad = ctx.createLinearGradient(x - 8, y, x - 8, y + 26);
   grad.addColorStop(0, '#F7D98A');
@@ -1481,16 +1498,37 @@ function boltPlate(ctx, x, y, n, label) {
   text(ctx, `${n} · ${label}`, x + 56, y + 19, 'bold 15.5px Georgia, serif', '#3A2A08', 'center');
 }
 
-function statusPill(ctx, cx, cy, label, open) {
-  const w = label.length > 5 ? 92 : 76;
-  ctx.fillStyle = open ? '#2E7A34' : '#6E3418';
-  ctx.beginPath();
-  ctx.roundRect(cx - w / 2, cy - 12, w, 24, 12);
-  ctx.fill();
-  ctx.strokeStyle = open ? '#9AE87E' : '#F0A832';
-  ctx.lineWidth = 2.2;
-  ctx.stroke();
-  text(ctx, label, cx, cy + 5.5, 'bold 15px Georgia, serif', open ? '#E4FFD2' : '#FFD98A', 'center');
+// Diegetic status hardware: a rectangular iron nameplate screwed to the
+// lock panel — square corners, brass rim, inset hairline, slotted screw
+// heads in the corners, and paint-filled engraved lettering (dark cut
+// shadow under amber LOCKED/PINNED or green OPEN). Same centres and
+// legibility as the old UI pills, but it reads as part of the lock.
+function statusPlate(ctx, cx, cy, label, open) {
+  const w = label.length > 5 ? 98 : 80, h = 25;
+  const x = cx - w / 2, y = cy - h / 2;
+  const iron = ctx.createLinearGradient(x, y, x, y + h);
+  if (open) { iron.addColorStop(0, '#2C4A2E'); iron.addColorStop(0.5, '#1E3A24'); iron.addColorStop(1, '#12240F'); }
+  else { iron.addColorStop(0, '#4A3420'); iron.addColorStop(0.5, '#38260F'); iron.addColorStop(1, '#241708'); }
+  box(ctx, x, y, w, h, iron, open ? '#9AE87E' : '#EFC05E', 2.2);
+  box(ctx, x + 3.5, y + 3.5, w - 7, h - 7, null, open ? 'rgba(154,232,126,0.45)' : 'rgba(239,192,94,0.45)', 1);
+  // slotted screw heads, slots at fixed angles like real hardware
+  const screws = [[x + 8, y + 8, 0.6], [x + w - 8, y + 8, -0.4], [x + 8, y + h - 8, -0.9], [x + w - 8, y + h - 8, 0.3]];
+  for (const [sx, sy, a] of screws) {
+    const head = ctx.createRadialGradient(sx - 1, sy - 1, 0.4, sx, sy, 3.4);
+    head.addColorStop(0, '#F7D98A');
+    head.addColorStop(1, '#9A742F');
+    ctx.fillStyle = head;
+    ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#5C4517'; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.strokeStyle = '#3A2A08'; ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(sx - Math.cos(a) * 2.4, sy - Math.sin(a) * 2.4);
+    ctx.lineTo(sx + Math.cos(a) * 2.4, sy + Math.sin(a) * 2.4);
+    ctx.stroke();
+  }
+  // engraved lettering: the dark cut first, paint fill on top
+  text(ctx, label, cx, cy + 6.4, 'bold 15px Georgia, serif', 'rgba(0,0,0,0.75)', 'center');
+  text(ctx, label, cx, cy + 5.4, 'bold 15px Georgia, serif', open ? '#B8FF9A' : '#FFD98A', 'center');
 }
 
 function drawLock1(ctx, s, dx = 0) {
@@ -1516,7 +1554,7 @@ function drawLock1(ctx, s, dx = 0) {
     ctx.beginPath(); ctx.arc(0, 29, 5.4, 0, Math.PI * 2); ctx.fill();
     rect(ctx, -2.5, 32, 5, 9, '#241708');
     ctx.restore();
-    statusPill(ctx, x + 72, y + 76, 'OPEN', true);
+    statusPlate(ctx, x + 72, y + 76, 'OPEN', true);
   } else {
     ctx.strokeStyle = '#F0C86A'; ctx.lineWidth = 8.4;
     ctx.beginPath(); ctx.arc(x + 56, y + 66, 19, Math.PI, 0); ctx.stroke();
@@ -1529,7 +1567,7 @@ function drawLock1(ctx, s, dx = 0) {
     ctx.fillStyle = '#241708';
     ctx.beginPath(); ctx.arc(x + 56, y + 83, 6, 0, Math.PI * 2); ctx.fill();
     rect(ctx, x + 53.5, y + 86, 5, 10, '#241708');
-    statusPill(ctx, x + 56, y + 126, 'LOCKED', false);
+    statusPlate(ctx, x + 56, y + 126, 'LOCKED', false);
   }
 }
 
@@ -1571,8 +1609,8 @@ function drawBoltLock(ctx, s, dx = 0) {
   ctx.fillStyle = '#241708';
   ctx.beginPath(); ctx.arc(x + 64, y + 77, 5.4, 0, Math.PI * 2); ctx.fill();
   rect(ctx, x + 61.5, y + 80, 5, 12, '#241708');
-  if (s.boltOpen) statusPill(ctx, x + 64, y + 115, 'OPEN', true);
-  else statusPill(ctx, x + 64, y + 115, 'LOCKED', false);
+  if (s.boltOpen) statusPlate(ctx, x + 64, y + 115, 'OPEN', true);
+  else statusPlate(ctx, x + 64, y + 115, 'LOCKED', false);
 }
 
 // Lock 3: the door dial bolt — three ring windows and a pull bar. The
@@ -1606,8 +1644,8 @@ function drawLock3(ctx, s, dx = 0) {
   const px = s.dialBoltOpen ? x + 12 : x + 38;
   box(ctx, px, y + 100, 62, 13, s.dialBoltOpen ? '#8EDB74' : P.brass, P.brassDark, 1.5);
   rect(ctx, px, y + 100, 62, 3.4, 'rgba(255,243,196,0.5)');
-  if (s.dialBoltOpen) statusPill(ctx, x + 56, y + 82, 'OPEN', true);
-  else statusPill(ctx, x + 56, y + 82, s.boltOpen ? 'PULL' : 'PINNED', false);
+  if (s.dialBoltOpen) statusPlate(ctx, x + 56, y + 82, 'OPEN', true);
+  else statusPlate(ctx, x + 56, y + 82, s.boltOpen ? 'PULL' : 'PINNED', false);
 }
 
 // Moonlight shaft from the window, lamp warmth, and a vignette that

@@ -37,8 +37,8 @@ export function drawHud(ctx, s, view) {
 
 function drawTopBar(ctx, s) {
   const bar = ctx.createLinearGradient(0, 0, 0, ROOM.hudHeight);
-  bar.addColorStop(0, '#14201F');
-  bar.addColorStop(1, '#0A1414');
+  bar.addColorStop(0, '#21322F');
+  bar.addColorStop(1, '#12201E');
   ctx.fillStyle = bar;
   ctx.fillRect(0, 0, 1280, ROOM.hudHeight);
   ctx.fillStyle = P.brass;
@@ -46,15 +46,15 @@ function drawTopBar(ctx, s) {
   ctx.fillStyle = 'rgba(217,169,78,0.25)';
   ctx.fillRect(0, ROOM.hudHeight - 6, 1280, 1.5);
   // title, top-left, two lines of small caps
-  text(ctx, 'THE NIGHT FERRY', 18, 26, 'bold 17px Georgia, serif', P.cream);
-  text(ctx, 'TICKET OFFICE · LAST BOAT 21:—', 18, 45, 'bold 10.5px Georgia, serif', P.brass);
+  text(ctx, 'THE NIGHT FERRY', 18, 27, 'bold 19px Georgia, serif', P.cream);
+  text(ctx, 'TICKET OFFICE · LAST BOAT 21:—', 18, 46, 'bold 11.5px Georgia, serif', P.brass);
   // objective, top-centre serif
-  text(ctx, objectiveFor(s), 548, 38, 'italic 19px Georgia, serif', P.cream, 'center');
+  text(ctx, objectiveFor(s), 548, 39, 'italic bold 20px Georgia, serif', P.cream, 'center');
   // timer pill, top-right, amber mono
   roundRect(ctx, 842, 10, 112, 38, 19);
-  ctx.fillStyle = '#1E1608'; ctx.fill();
-  ctx.strokeStyle = P.timerAmber; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, '◷ ' + formatClock(s.elapsed), 898, 37, 'bold 22px "Courier New", monospace', P.timerAmber, 'center');
+  ctx.fillStyle = '#2E2008'; ctx.fill();
+  ctx.strokeStyle = P.timerAmber; ctx.lineWidth = 2.6; ctx.stroke();
+  text(ctx, '◷ ' + formatClock(s.elapsed), 898, 38, 'bold 24px "Courier New", monospace', P.timerAmber, 'center');
   // three lock chips with names, then the counter
   const locks = [
     [s.padlockOpen, '1 PADLOCK'],
@@ -64,22 +64,22 @@ function drawTopBar(ctx, s) {
   locks.forEach(([open, label], i) => {
     const x = 964 + i * 62, y = 10;
     roundRect(ctx, x, y, 56, 38, 7);
-    ctx.fillStyle = open ? 'rgba(88,140,70,0.30)' : 'rgba(46,30,16,0.85)';
+    ctx.fillStyle = open ? 'rgba(80,170,70,0.55)' : 'rgba(74,48,20,0.95)';
     ctx.fill();
-    ctx.strokeStyle = open ? '#7FBF6A' : P.brassDark;
-    ctx.lineWidth = 1.8; ctx.stroke();
-    ctx.strokeStyle = open ? '#A8E88A' : P.brass;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = open ? '#9AE87E' : P.brass;
+    ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = open ? '#C4FFA8' : P.brass;
+    ctx.lineWidth = 3.6;
     ctx.beginPath();
-    if (open) ctx.arc(x + 28, y + 13, 6.5, Math.PI * 0.85, Math.PI * 2.05);
-    else ctx.arc(x + 28, y + 13, 6.5, Math.PI, 0);
+    if (open) ctx.arc(x + 28, y + 12, 7, Math.PI * 0.85, Math.PI * 2.05);
+    else ctx.arc(x + 28, y + 12, 7, Math.PI, 0);
     ctx.stroke();
-    ctx.fillStyle = open ? '#A8E88A' : P.brass;
-    ctx.fillRect(x + 20.5, y + 13, 15, 11);
-    text(ctx, label, x + 28, y + 35, 'bold 8.5px Georgia, serif', open ? '#A8E88A' : P.cream, 'center');
+    ctx.fillStyle = open ? '#C4FFA8' : P.brass;
+    ctx.fillRect(x + 19.5, y + 12, 17, 12);
+    text(ctx, label, x + 28, y + 35.5, 'bold 9.5px Georgia, serif', open ? '#C4FFA8' : P.cream, 'center');
   });
-  text(ctx, `${locksOpened(s)}/3`, 1196, 30, 'bold 21px Georgia, serif', P.cream, 'center');
-  text(ctx, 'locks open', 1196, 46, '10.5px Georgia, serif', P.muted, 'center');
+  text(ctx, `${locksOpened(s)}/3`, 1196, 31, 'bold 24px Georgia, serif', P.cream, 'center');
+  text(ctx, 'locks open', 1196, 47, 'bold 11px Georgia, serif', P.muted, 'center');
 }
 
 // The hint pill is anchored low right, inset from the frame above the
@@ -137,49 +137,51 @@ export function inventorySlotRect(i, count) {
 
 function drawInventory(ctx, s) {
   const bar = ctx.createLinearGradient(0, ROOM.inventoryTop, 0, 800);
-  bar.addColorStop(0, '#1C130A');
-  bar.addColorStop(1, '#0E0905');
+  bar.addColorStop(0, '#2E2112');
+  bar.addColorStop(1, '#1A1208');
   ctx.fillStyle = bar;
   ctx.fillRect(0, ROOM.inventoryTop, 1280, 64);
   ctx.fillStyle = P.brass;
   ctx.fillRect(0, ROOM.inventoryTop, 1280, 3);
-  text(ctx, `INVENTORY ${s.inventory.length}`, 20, 766, 'bold 15px Georgia, serif', P.cream);
-  text(ctx, 'click an item to hold it', 20, 784, 'italic 11.5px Georgia, serif', P.muted);
+  text(ctx, `INVENTORY ${s.inventory.length}`, 20, 768, 'bold 18px Georgia, serif', P.cream);
+  text(ctx, 'click an item to hold it', 20, 786, 'italic 11.5px Georgia, serif', P.muted);
   text(ctx, 'Tab + Enter works too', 1260, 764, '11.5px Georgia, serif', P.muted, 'right');
   text(ctx, 'digits type on keypads', 1260, 782, '11.5px Georgia, serif', P.muted, 'right');
   for (let i = 0; i < SLOT.total; i++) {
     const r = inventorySlotRect(i, s.inventory.length);
     const item = s.inventory[i];
-    roundRect(ctx, r.x, r.y, r.w, r.h, 8);
     if (!item) {
-      ctx.fillStyle = 'rgba(255,255,255,0.03)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(217,169,78,0.28)';
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([5, 4]);
+      // empty slots recede: inset, dim, no fill weight — the strip's
+      // visual mass belongs to the items actually held
+      roundRect(ctx, r.x + 11, r.y + 9, r.w - 22, r.h - 18, 6);
+      ctx.strokeStyle = 'rgba(217,169,78,0.16)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
-      text(ctx, 'EMPTY', r.x + r.w / 2, r.y + 31, 'bold 10px Georgia, serif', 'rgba(157,179,172,0.45)', 'center');
+      text(ctx, 'EMPTY', r.x + r.w / 2, r.y + 30, 'bold 9px Georgia, serif', 'rgba(157,179,172,0.32)', 'center');
       continue;
     }
+    roundRect(ctx, r.x, r.y, r.w, r.h, 8);
     const flying = s.pickup && s.pickup.item === item && s.elapsed - s.pickup.at < 0.55;
     const selected = s.selected === item;
     const fill = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-    if (selected) { fill.addColorStop(0, '#F7DFA8'); fill.addColorStop(1, '#E8BE62'); }
-    else { fill.addColorStop(0, '#2A3432'); fill.addColorStop(1, '#182220'); }
+    if (selected) { fill.addColorStop(0, '#FFE9B8'); fill.addColorStop(1, '#F0C86A'); }
+    else { fill.addColorStop(0, '#42544C'); fill.addColorStop(1, '#2A3A34'); }
     ctx.fillStyle = fill;
     ctx.fill();
-    ctx.strokeStyle = selected ? P.timerAmber : P.brassDark;
-    ctx.lineWidth = selected ? 3 : 1.6;
+    ctx.strokeStyle = selected ? P.timerAmber : P.brass;
+    ctx.lineWidth = selected ? 3.4 : 2.2;
     ctx.stroke();
-    if (!flying) drawItemGlyph(ctx, item, r.x + r.w / 2, r.y + 19, selected);
-    text(ctx, itemName(item), r.x + r.w / 2, r.y + 44, 'bold 11px Georgia, serif', selected ? '#3A2A08' : P.cream, 'center');
+    if (!flying) drawItemGlyph(ctx, item, r.x + r.w / 2, r.y + 18, selected);
+    text(ctx, itemName(item), r.x + r.w / 2, r.y + 45, 'bold 12px Georgia, serif', selected ? '#3A2A08' : P.cream, 'center');
   }
 }
 
 export function drawItemGlyph(ctx, item, x, y, onLight = false) {
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(1.28, 1.28); // held items read at tile size
   const glyph = ITEMS[item]?.glyph;
   const brass = onLight ? '#7A5C1E' : '#E8BE62';
   if (glyph === 'key') {
@@ -268,16 +270,16 @@ function drawSettlement(ctx, s) {
   const st = settlementStats(s);
   const x = 14, y = ROOM.hudHeight + 6, w = 880, h = 48;
   const strip = ctx.createLinearGradient(x, y, x + w, y);
-  strip.addColorStop(0, 'rgba(10,20,20,0.96)');
-  strip.addColorStop(0.75, 'rgba(20,32,30,0.96)');
-  strip.addColorStop(1, 'rgba(74,52,24,0.96)');
+  strip.addColorStop(0, 'rgba(16,44,34,0.97)');
+  strip.addColorStop(0.7, 'rgba(30,58,44,0.97)');
+  strip.addColorStop(1, 'rgba(110,76,28,0.97)');
   roundRect(ctx, x, y, w, h, 10);
   ctx.fillStyle = strip; ctx.fill();
-  ctx.strokeStyle = P.brass; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = '#F0C86A'; ctx.lineWidth = 3; ctx.stroke();
   const hintWord = st.hints === 1 ? 'hint' : 'hints';
-  text(ctx, `ESCAPED · ${st.time} · ${st.locks}/3 locks · ${st.hints} ${hintWord} · ${st.wrongTries} wrong tries`, x + 16, y + 32, 'bold 26px Georgia, serif', P.cream, 'left');
+  text(ctx, `ESCAPED · ${st.time} · ${st.locks}/3 locks · ${st.hints} ${hintWord} · ${st.wrongTries} wrong tries`, x + 16, y + 33, 'bold 27px Georgia, serif', '#FFF3C4', 'left');
   roundRect(ctx, x + w - 208, y + 6, 192, 36, 9);
-  ctx.fillStyle = '#1E4A46'; ctx.fill();
-  ctx.strokeStyle = P.brass; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, 'Play again  (R)', x + w - 112, y + 29, 'bold 16.5px Georgia, serif', P.cream, 'center');
+  ctx.fillStyle = '#2A6B5E'; ctx.fill();
+  ctx.strokeStyle = '#F0C86A'; ctx.lineWidth = 2.4; ctx.stroke();
+  text(ctx, 'Play again  (R)', x + w - 112, y + 30, 'bold 17.5px Georgia, serif', '#FFF3C4', 'center');
 }

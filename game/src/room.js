@@ -70,12 +70,14 @@ function grain(ctx, x, y, w, h, dark, vertical, seed, lines = 7) {
   ctx.globalAlpha = 1;
 }
 
-// A soft radial pool of lamplight.
+// A soft radial pool of lamplight — v5 runs it warmer and stronger so
+// every prop group sits in its own pool and nothing reads murky.
 function glow(ctx, cx, cy, radius, alpha) {
+  const a = Math.min(0.85, alpha * 1.45);
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-  g.addColorStop(0, `rgba(255,205,140,${alpha})`);
-  g.addColorStop(0.55, `rgba(255,190,110,${alpha * 0.38})`);
-  g.addColorStop(1, 'rgba(255,190,110,0)');
+  g.addColorStop(0, `rgba(255,214,150,${a})`);
+  g.addColorStop(0.55, `rgba(255,196,116,${a * 0.42})`);
+  g.addColorStop(1, 'rgba(255,196,116,0)');
   rect(ctx, cx - radius, cy - radius, radius * 2, radius * 2, g);
 }
 
@@ -113,16 +115,16 @@ function drawWallAndFloor(ctx) {
   const r = rng(1911);
   for (let x = 0; x < 1280; x += 64) {
     const t = r();
-    rect(ctx, x, 0, 64, ROOM.floorTop, t > 0.66 ? '#203A40' : t > 0.33 ? '#1B3238' : '#162A30');
-    grain(ctx, x, 0, 64, ROOM.floorTop, '#08161A', true, 400 + x, 5);
-    rect(ctx, x, 0, 2, ROOM.floorTop, 'rgba(4,12,14,0.55)');
-    rect(ctx, x + 2, 0, 1, ROOM.floorTop, 'rgba(157,179,172,0.07)');
+    rect(ctx, x, 0, 64, ROOM.floorTop, t > 0.66 ? '#2E525A' : t > 0.33 ? '#27464E' : '#203C44');
+    grain(ctx, x, 0, 64, ROOM.floorTop, '#0C2026', true, 400 + x, 5);
+    rect(ctx, x, 0, 2, ROOM.floorTop, 'rgba(4,12,14,0.45)');
+    rect(ctx, x + 2, 0, 1, ROOM.floorTop, 'rgba(191,216,210,0.12)');
   }
-  // lamplight falloff: the wall darkens toward the floor and the corners
+  // lamplight falloff: warm at the top, only a breath darker at the floor
   const fall = ctx.createLinearGradient(0, 0, 0, ROOM.floorTop);
-  fall.addColorStop(0, 'rgba(255,184,77,0.05)');
-  fall.addColorStop(0.6, 'rgba(0,0,0,0)');
-  fall.addColorStop(1, 'rgba(2,8,10,0.34)');
+  fall.addColorStop(0, 'rgba(255,196,110,0.13)');
+  fall.addColorStop(0.6, 'rgba(255,196,110,0.03)');
+  fall.addColorStop(1, 'rgba(2,8,10,0.14)');
   rect(ctx, 0, 0, 1280, ROOM.floorTop, fall);
   // picture rail + wainscot of dark stained wood
   rect(ctx, 0, 70, 1280, 5, P.woodDark);
@@ -138,8 +140,7 @@ function drawWallAndFloor(ctx) {
   // floorboards in shallow perspective, warm where the lamp pool falls
   const rows = [[640, 22], [662, 26], [688, 24], [712, 24]];
   rows.forEach(([y, h], i) => {
-    rect(ctx, 0, y, 1280, h, i % 2 ? '#33241660' : '#3B2A1B');
-    rect(ctx, 0, y, 1280, h, i % 2 ? '#36271A' : '#3F2E1E');
+    rect(ctx, 0, y, 1280, h, i % 2 ? '#4E3822' : '#5A422A');
     grain(ctx, 0, y, 1280, h, '#170D05', false, 900 + i * 31, 6);
     rect(ctx, 0, y, 1280, 2, 'rgba(8,4,1,0.8)');
     ctx.strokeStyle = 'rgba(8,4,1,0.65)';
@@ -148,9 +149,9 @@ function drawWallAndFloor(ctx) {
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 14, y + h); ctx.stroke();
     }
   });
-  const pool = ctx.createRadialGradient(640, 690, 40, 640, 690, 560);
-  pool.addColorStop(0, 'rgba(255,184,77,0.16)');
-  pool.addColorStop(1, 'rgba(255,184,77,0)');
+  const pool = ctx.createRadialGradient(640, 690, 40, 640, 690, 620);
+  pool.addColorStop(0, 'rgba(255,196,110,0.30)');
+  pool.addColorStop(1, 'rgba(255,196,110,0)');
   rect(ctx, 0, ROOM.floorTop, 1280, 96, pool);
 }
 
@@ -164,9 +165,9 @@ function drawWindow(ctx, s) {
   ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
   // night sky over the harbour
   const sky = ctx.createLinearGradient(0, iy, 0, iy + ih);
-  sky.addColorStop(0, '#071826');
-  sky.addColorStop(0.55, '#10303F');
-  sky.addColorStop(0.78, '#1B4450');
+  sky.addColorStop(0, '#0C2A3E');
+  sky.addColorStop(0.55, '#1A4658');
+  sky.addColorStop(0.78, '#2A5E6A');
   sky.addColorStop(1, P.seaDeep);
   rect(ctx, ix, iy, iw, ih, sky);
   // stars
@@ -177,16 +178,18 @@ function drawWindow(ctx, s) {
     rect(ctx, sx, sy, r() > 0.85 ? 2.4 : 1.4, r() > 0.85 ? 2.4 : 1.4, '#DCE9E4');
   }
   ctx.globalAlpha = 1;
-  // moon with halo and craters, upper left pane
-  const mx = ix + 72, my = iy + 66;
-  const halo = ctx.createRadialGradient(mx, my, 8, mx, my, 86);
-  halo.addColorStop(0, 'rgba(220,233,228,0.34)');
+  // moon with halo and craters, upper left pane — the window's hero,
+  // big enough to anchor the cover at tile size
+  const mx = ix + 76, my = iy + 70;
+  const halo = ctx.createRadialGradient(mx, my, 10, mx, my, 128);
+  halo.addColorStop(0, 'rgba(235,245,238,0.55)');
+  halo.addColorStop(0.5, 'rgba(220,233,228,0.22)');
   halo.addColorStop(1, 'rgba(220,233,228,0)');
-  rect(ctx, mx - 86, my - 86, 172, 172, halo);
-  ctx.fillStyle = '#E8EFE6';
-  ctx.beginPath(); ctx.arc(mx, my, 27, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(157,179,172,0.5)';
-  for (const [dx, dy, cr] of [[-8, -6, 6], [9, 4, 4.5], [-2, 12, 3.5], [13, -11, 3]]) {
+  rect(ctx, mx - 128, my - 128, 256, 256, halo);
+  ctx.fillStyle = '#F4F8EE';
+  ctx.beginPath(); ctx.arc(mx, my, 38, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(157,179,172,0.45)';
+  for (const [dx, dy, cr] of [[-11, -8, 8], [12, 6, 6], [-3, 17, 4.5], [18, -15, 4]]) {
     ctx.beginPath(); ctx.arc(mx + dx, my + dy, cr, 0, Math.PI * 2); ctx.fill();
   }
   // far headland with a lighthouse blink
@@ -235,27 +238,32 @@ function drawWindow(ctx, s) {
   rect(ctx, fx + 30, fy + 22, 150, 34, P.ferryHull);
   rect(ctx, fx + 52, fy + 4, 96, 20, P.ferryHull);
   rect(ctx, fx + 158, fy - 8, 17, 34, P.ferryHull); // funnel
-  rect(ctx, fx + 158, fy - 8, 17, 7, '#3A2A1E');
+  rect(ctx, fx + 158, fy - 8, 17, 7, '#5C4023');
   rect(ctx, fx + 40, fy - 22, 4, 46, P.ferryHull); // mast
+  // moonlit rim along the hull and cabin roofs so the silhouette lifts
+  rect(ctx, fx, fy + 55, 218, 2.4, 'rgba(220,233,228,0.55)');
+  rect(ctx, fx + 30, fy + 21, 150, 2, 'rgba(220,233,228,0.4)');
+  rect(ctx, fx + 52, fy + 3, 96, 2, 'rgba(220,233,228,0.4)');
   ctx.fillStyle = P.ferryLit;
-  ctx.beginPath(); ctx.arc(fx + 42, fy - 26, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(fx + 42, fy - 26, 4.2, 0, Math.PI * 2); ctx.fill();
+  glow(ctx, fx + 42, fy - 26, 22, 0.4);
   for (let i = 0; i < 6; i++) {
     const lit = i !== 4;
-    rect(ctx, fx + 42 + i * 23, fy + 32, 13, 15, lit ? P.ferryLit : '#12262E');
-    if (lit) glow(ctx, fx + 48 + i * 23, fy + 39, 17, 0.30);
+    rect(ctx, fx + 41 + i * 23, fy + 30, 15, 18, lit ? P.ferryLit : '#12262E');
+    if (lit) glow(ctx, fx + 48 + i * 23, fy + 39, 24, 0.42);
   }
-  for (let i = 0; i < 4; i++) rect(ctx, fx + 62 + i * 23, fy + 9, 11, 11, i === 1 ? '#12262E' : P.ferryLit);
-  text(ctx, 'S.S. KESTREL', fx + 18, fy + 74, 'bold 9.5px Georgia, serif', 'rgba(239,227,196,0.75)', 'center');
+  for (let i = 0; i < 4; i++) rect(ctx, fx + 61 + i * 23, fy + 8, 13, 13, i === 1 ? '#12262E' : P.ferryLit);
+  text(ctx, 'S.S. KESTREL', fx + 18, fy + 74, 'bold 10.5px Georgia, serif', 'rgba(250,240,210,0.9)', 'center');
   // pier deck and two gas lamps in the near ground
   rect(ctx, ix, seaY + 34, iw, 24, '#0A1418');
   for (let x = ix + 8; x < ix + iw; x += 34) rect(ctx, x, seaY + 34, 3, 24, 'rgba(157,179,172,0.13)');
   for (const lx of [ix + 40, ix + iw - 52]) {
     rect(ctx, lx, seaY - 34, 5, 70, '#05090C');
     ctx.fillStyle = P.ferryLit;
-    ctx.beginPath(); ctx.arc(lx + 2.5, seaY - 42, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lx + 2.5, seaY - 42, 9.5, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#05090C'; ctx.lineWidth = 2; ctx.stroke();
-    glow(ctx, lx + 2.5, seaY - 42, 44, 0.42);
-    rect(ctx, lx - 3, seaY - 56, 11, 5, '#05090C');
+    glow(ctx, lx + 2.5, seaY - 42, 62, 0.5);
+    rect(ctx, lx - 4, seaY - 58, 13, 5, '#05090C');
   }
   // rain on the glass: fine diagonal streaks, brighter where lamps catch
   const r3 = rng(99);
@@ -326,8 +334,8 @@ function drawPoster(ctx) {
   ctx.lineTo(0, p.h);
   ctx.closePath();
   const aged = ctx.createLinearGradient(0, 0, 0, p.h);
-  aged.addColorStop(0, '#F6ECD2');
-  aged.addColorStop(1, '#E4D3AC');
+  aged.addColorStop(0, '#FFF8E0');
+  aged.addColorStop(1, '#F2E0B2');
   ctx.fillStyle = aged; ctx.fill();
   ctx.strokeStyle = P.paperShade; ctx.lineWidth = 2; ctx.stroke();
   ctx.strokeStyle = 'rgba(201,182,142,0.95)'; ctx.lineWidth = 3;
@@ -342,12 +350,12 @@ function drawPoster(ctx) {
   rect(ctx, p.w - 46, -6, 30, 12, 'rgba(224,200,140,0.65)');
   ctx.fillStyle = P.brass;
   ctx.beginPath(); ctx.arc(14, 10, 3.4, 0, Math.PI * 2); ctx.fill();
-  text(ctx, 'NIGHT FERRY', 11, 26, 'bold 19px Georgia, serif', P.rustDark);
-  text(ctx, 'last boat · pier 2', 11, 50, 'italic 12.5px Georgia, serif', P.ink);
+  text(ctx, 'NIGHT FERRY', 11, 27, 'bold 18px Georgia, serif', P.rustDark);
+  text(ctx, 'last boat · pier 2', 11, 50, 'italic bold 13px Georgia, serif', P.ink);
   const rows = ['19:40', '20:10', '20:40', '21:—'];
   rows.forEach((r, i) => {
     const y = 76 + i * 23;
-    text(ctx, r, 12, y, i === 3 ? 'bold 27px "Courier New", monospace' : 'bold 21px "Courier New", monospace', i === 3 ? P.rustDark : P.ink);
+    text(ctx, r, 12, y, i === 3 ? 'bold 29px "Courier New", monospace' : 'bold 22px "Courier New", monospace', i === 3 ? P.rustDark : P.ink);
     if (i < 3) text(ctx, '· pier 2', 84, y, '11.5px Georgia, serif', '#6B5B3E');
   });
   ctx.restore();
@@ -446,10 +454,10 @@ function drawTideChart(ctx) {
   shadow(ctx, t.x + 5, t.y + 7, t.w, t.h);
   box(ctx, t.x - 4, t.y - 4, t.w + 8, t.h + 8, P.woodDark, '#170D05', 2);
   const aged = ctx.createLinearGradient(0, t.y, 0, t.y + t.h);
-  aged.addColorStop(0, '#EFE0BC');
-  aged.addColorStop(1, '#DCC79C');
+  aged.addColorStop(0, '#FFF4D4');
+  aged.addColorStop(1, '#EDD9A8');
   box(ctx, t.x, t.y, t.w, t.h, aged, P.paperShade, 1.5);
-  text(ctx, 'TIDE TABLE', t.x + 10, t.y + 21, 'bold 15px Georgia, serif', '#4A3A1E');
+  text(ctx, 'TIDE TABLE', t.x + 10, t.y + 22, 'bold 16.5px Georgia, serif', '#4A3A1E');
   text(ctx, 'DEC', t.x + t.w - 10, t.y + 21, 'bold 11px Georgia, serif', P.rustDark, 'right');
   rect(ctx, t.x + 10, t.y + 27, t.w - 20, 2, P.rustDark);
   // ruled grid, two curves: today's tide in oxblood over yesterday's teal
@@ -476,9 +484,9 @@ function drawTideChart(ctx) {
 function drawCalendar(ctx) {
   const c = ROOM.calendar;
   shadow(ctx, c.x + 5, c.y + 7, c.w, c.h);
-  box(ctx, c.x, c.y, c.w, c.h, '#EFE0BC', P.paperShade, 2);
+  box(ctx, c.x, c.y, c.w, c.h, '#FFF4D4', P.paperShade, 2);
   rect(ctx, c.x, c.y, c.w, 30, P.rustDark);
-  text(ctx, 'DECEMBER', c.x + c.w / 2, c.y + 21, 'bold 14px Georgia, serif', P.cream, 'center');
+  text(ctx, 'DECEMBER', c.x + c.w / 2, c.y + 21, 'bold 15px Georgia, serif', P.cream, 'center');
   ctx.fillStyle = '#4A3A1E';
   ctx.font = 'bold 11px "Courier New", monospace';
   ctx.textAlign = 'center';
@@ -711,11 +719,11 @@ function drawHangingLamp(ctx) {
   ctx.strokeStyle = 'rgba(240,200,106,0.85)'; ctx.lineWidth = 2.6;
   ctx.beginPath(); ctx.moveTo(cx - 54, 130); ctx.lineTo(cx + 54, 130); ctx.stroke();
   rect(ctx, cx - 10, 82, 20, 10, P.brassDark);
-  ctx.fillStyle = '#FFE2A8';
-  ctx.beginPath(); ctx.arc(cx, 137, 11.5, 0, Math.PI * 2); ctx.fill();
-  glow(ctx, cx, 140, 165, 0.46);
+  ctx.fillStyle = '#FFE9B8';
+  ctx.beginPath(); ctx.arc(cx, 137, 13, 0, Math.PI * 2); ctx.fill();
+  glow(ctx, cx, 140, 200, 0.55);
   ctx.save();
-  ctx.globalAlpha = 0.075;
+  ctx.globalAlpha = 0.12;
   ctx.fillStyle = P.glow;
   ctx.beginPath();
   ctx.moveTo(cx - 44, 132); ctx.lineTo(cx + 44, 132); ctx.lineTo(cx + 190, 640); ctx.lineTo(cx - 190, 640);
@@ -730,7 +738,7 @@ function drawBookshelf(ctx) {
   shadow(ctx, b.x + 6, b.y + b.h - 4, b.w, 10);
   box(ctx, b.x, b.y, b.w, b.h, P.woodDark, '#170D05', 3);
   box(ctx, b.x + 7, b.y + 7, b.w - 14, b.h - 14, '#1E130A', '#0E0702', 1.5);
-  const spineCols = ['#5C2E28', '#27403C', '#31465A', '#6B4A28', '#4A2E44', '#71562A', '#2E4A2A', '#7E3520'];
+  const spineCols = ['#7A3E34', '#35605A', '#425E7A', '#8A6234', '#64405E', '#94742F', '#3E663C', '#A5472F'];
   const r = rng(2024);
   for (let shelf = 0; shelf < 3; shelf++) {
     const sy = b.y + 14 + shelf * 52;
@@ -771,13 +779,13 @@ function drawDesk(ctx, s) {
   const d = ROOM.desk;
   shadow(ctx, d.x + 8, d.y + d.h - 4, d.w, 12);
   const body = ctx.createLinearGradient(d.x, 0, d.x + d.w, 0);
-  body.addColorStop(0, '#3A2817');
-  body.addColorStop(0.5, '#4E3620');
-  body.addColorStop(1, '#33220F');
+  body.addColorStop(0, '#4E3620');
+  body.addColorStop(0.5, '#654626');
+  body.addColorStop(1, '#453016');
   box(ctx, d.x, d.y + 26, d.w, d.h - 26, body, '#170D05', 3);
   grain(ctx, d.x, d.y + 26, d.w, d.h - 26, '#170D05', false, 808, 12);
   // counter top with a worn brass edge strip
-  box(ctx, d.x - 10, d.y, d.w + 20, 28, '#5C4023', '#170D05', 3);
+  box(ctx, d.x - 10, d.y, d.w + 20, 28, '#77552E', '#170D05', 3);
   grain(ctx, d.x - 10, d.y, d.w + 20, 28, '#241708', false, 809, 5);
   rect(ctx, d.x - 10, d.y + 24, d.w + 20, 4, 'rgba(217,169,78,0.45)');
   // brass nameplate on the desk front, clear of logbook and scrap page
@@ -1104,11 +1112,11 @@ function drawCashChest(ctx, s) {
   const c = ROOM.cashChest;
   shadow(ctx, c.x + 8, c.y + c.h - 4, c.w, 12);
   const iron = ctx.createLinearGradient(c.x, 0, c.x + c.w, 0);
-  iron.addColorStop(0, '#161C20');
-  iron.addColorStop(0.5, '#242E34');
-  iron.addColorStop(1, '#12181C');
+  iron.addColorStop(0, '#26323A');
+  iron.addColorStop(0.5, '#384A54');
+  iron.addColorStop(1, '#202C34');
   box(ctx, c.x, c.y, c.w, c.h, iron, '#05090C', 3);
-  box(ctx, c.x + 8, c.y + 8, c.w - 16, c.h - 16, null, 'rgba(157,179,172,0.20)', 1.5);
+  box(ctx, c.x + 8, c.y + 8, c.w - 16, c.h - 16, null, 'rgba(191,216,210,0.35)', 2);
   rivets(ctx, c.x + 13, c.y + 13, c.w - 26, c.h - 26, 30);
   // brass plate, number engraved inside it so nothing clips the frame
   box(ctx, c.x + 18, c.y + 14, c.w - 36, 24, P.brass, P.brassDark, 1.5);
@@ -1184,11 +1192,11 @@ function drawSafe(ctx, s) {
   const f = ROOM.safe;
   shadow(ctx, f.x + 8, f.y + f.h - 4, f.w, 12);
   const body = ctx.createLinearGradient(f.x, 0, f.x + f.w, 0);
-  body.addColorStop(0, '#1A2E33');
-  body.addColorStop(0.5, '#27444B');
-  body.addColorStop(1, '#14262B');
+  body.addColorStop(0, '#27444B');
+  body.addColorStop(0.5, '#38606A');
+  body.addColorStop(1, '#203A42');
   box(ctx, f.x, f.y, f.w, f.h, body, '#08141A', 3);
-  box(ctx, f.x + 10, f.y + 10, f.w - 20, f.h - 20, null, 'rgba(217,169,78,0.30)', 2);
+  box(ctx, f.x + 10, f.y + 10, f.w - 20, f.h - 20, null, 'rgba(239,192,94,0.55)', 2.5);
   rivets(ctx, f.x + 15, f.y + 15, f.w - 30, f.h - 30, 32);
   box(ctx, f.x + 58, f.y + 13, 80, 22, P.brass, P.brassDark, 1.5);
   text(ctx, 'SAFE', f.x + f.w / 2, f.y + 29, 'bold 15px Georgia, serif', '#3A2A08', 'center');
@@ -1202,8 +1210,8 @@ function drawSafe(ctx, s) {
     text(ctx, g, wx + 22, wy + 32, 'bold 10.5px Georgia, serif', P.cream, 'center');
     const d = s.dial[i];
     box(ctx, wx, wy + 38, 44, 36, '#0B100C', '#05090C', 2);
-    box(ctx, wx, wy + 38, 44, 36, null, 'rgba(217,169,78,0.35)', 1);
-    text(ctx, d === null ? '—' : String(d), wx + 22, wy + 67, 'bold 30px "Courier New", monospace', '#FFC35C', 'center');
+    box(ctx, wx, wy + 38, 44, 36, null, 'rgba(239,192,94,0.7)', 2);
+    text(ctx, d === null ? '—' : String(d), wx + 22, wy + 67, 'bold 30px "Courier New", monospace', '#FFD06A', 'center');
   });
   if (s.safeOpen) {
     // the opened cavity sits behind the rings, which stay readable
@@ -1345,24 +1353,25 @@ function drawDoor(ctx, s) {
   // lit EXIT sign above the door — always up, and nothing else is
   // anchored over it: the hint pill sits low right, the settlement
   // strip is inset to the left, so the sign reads in every state
-  const ex = d.x + 53;
-  glow(ctx, ex, d.y - 14, 74, 0.30);
-  box(ctx, ex - 55, d.y - 24, 110, 22, '#0A2E1E', P.brass, 2);
-  text(ctx, 'EXIT · PIER 2', ex, d.y - 8.5, 'bold 13.5px Georgia, serif', '#B8FF9A', 'center');
+  const ex = d.x + 80;
+  glow(ctx, ex, d.y - 13, 110, 0.42);
+  box(ctx, ex - 76, d.y - 26, 152, 26, '#0E4028', '#F0C86A', 2.6);
+  text(ctx, 'EXIT · PIER 2', ex, d.y - 7.5, 'bold 17px Georgia, serif', '#C4FFA8', 'center');
 }
 
 // What the open doorway shows: dawn sky, the pier, the ferry still there.
 function drawDawnOpening(ctx, d) {
   const x = d.x + 126, w = d.w - 126;
   const sky = ctx.createLinearGradient(0, d.y, 0, d.y + d.h);
-  sky.addColorStop(0, '#F2C98A');
-  sky.addColorStop(0.45, '#F7DFA8');
-  sky.addColorStop(0.72, '#E8B87E');
-  sky.addColorStop(1, '#C98F5A');
+  sky.addColorStop(0, '#FFE2A8');
+  sky.addColorStop(0.45, '#FFF0C4');
+  sky.addColorStop(0.72, '#FBD494');
+  sky.addColorStop(1, '#E8B87E');
   rect(ctx, x, d.y, w, d.h, sky);
-  ctx.fillStyle = '#FFF3C4';
-  ctx.beginPath(); ctx.arc(x + w - 26, d.y + 128, 21, 0, Math.PI * 2); ctx.fill();
-  glow(ctx, x + w - 26, d.y + 128, 66, 0.5);
+  ctx.fillStyle = '#FFDF8A';
+  ctx.beginPath(); ctx.arc(x + w - 30, d.y + 132, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(217,169,78,0.7)'; ctx.lineWidth = 2.4; ctx.stroke();
+  glow(ctx, x + w - 30, d.y + 132, 110, 0.62);
   // gulls
   ctx.strokeStyle = 'rgba(58,42,24,0.8)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
   for (const [gx, gy, gs] of [[x + 24, d.y + 84, 9], [x + 52, d.y + 60, 7], [x + 34, d.y + 116, 6]]) {
@@ -1374,7 +1383,7 @@ function drawDawnOpening(ctx, d) {
   }
   // sea band and the ferry silhouette against the dawn
   const seaY = d.y + d.h - 168;
-  rect(ctx, x, seaY, w, 74, '#5E857C');
+  rect(ctx, x, seaY, w, 74, '#7AA89A');
   ctx.strokeStyle = 'rgba(255,243,196,0.5)';
   ctx.lineWidth = 1.6;
   for (let i = 0; i < 5; i++) {
@@ -1393,7 +1402,7 @@ function drawDawnOpening(ctx, d) {
   rect(ctx, x + 22, seaY + 8, w - 48, 22, '#2E3A3E');
   rect(ctx, x + w - 34, seaY - 12, 10, 22, '#2E3A3E');
   ctx.fillStyle = '#FFE2A8';
-  for (let i = 0; i < 3; i++) rect(ctx, x + 30 + i * 18, seaY + 14, 9, 10, '#FFE2A8');
+  for (let i = 0; i < 3; i++) rect(ctx, x + 28 + i * 20, seaY + 12, 12, 13, '#FFE2A8');
   // pier deck and posts in the foreground
   rect(ctx, x, d.y + d.h - 94, w, 94, '#33220F');
   grain(ctx, x, d.y + d.h - 94, w, 94, '#170D05', false, 702, 6);
@@ -1401,17 +1410,26 @@ function drawDawnOpening(ctx, d) {
     rect(ctx, x, py, w, 2.4, 'rgba(10,5,2,0.8)');
   }
   for (let px = x + 10; px < x + w; px += 30) rect(ctx, px, d.y + d.h - 94, 4, 94, 'rgba(20,11,4,0.7)');
-  // light spilling across the office floor
+  // dawn spilling wide across the office floor — the payoff shot's
+  // brightest shape, reaching halfway across the room
   ctx.save();
-  ctx.globalAlpha = 0.20;
+  ctx.globalAlpha = 0.42;
   ctx.fillStyle = P.dawn;
   ctx.beginPath();
-  ctx.moveTo(d.x + 60, d.y + d.h);
+  ctx.moveTo(d.x + 40, d.y + d.h);
   ctx.lineTo(d.x + d.w, d.y + d.h);
-  ctx.lineTo(d.x + d.w - 130, 736);
-  ctx.lineTo(d.x - 190, 736);
+  ctx.lineTo(d.x + d.w - 90, 736);
+  ctx.lineTo(d.x - 320, 736);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.28;
+  ctx.beginPath();
+  ctx.moveTo(d.x + 126, d.y + 120);
+  ctx.lineTo(d.x + d.w, d.y + 120);
+  ctx.lineTo(d.x + 68, 736);
+  ctx.lineTo(d.x - 112, 736);
   ctx.closePath(); ctx.fill();
   ctx.restore();
+  glow(ctx, d.x + 180, d.y + 300, 240, 0.34);
 }
 
 function drawDoorPlanks(ctx, x, y, w, h) {
@@ -1453,97 +1471,108 @@ function drawDoorFurniture(ctx, x, y, w, h, s) {
   ctx.beginPath(); ctx.arc(x + w - 26, y + 284, 6, 0, Math.PI * 2); ctx.fill();
 }
 
+// The lock column is the frame's hero: big brass medallion plates and
+// status pills that read LOCKED amber / OPEN green at tile size.
 function boltPlate(ctx, x, y, n, label) {
-  box(ctx, x, y, 112, 21, P.brass, P.brassDark, 1.5);
-  text(ctx, `${n} · ${label}`, x + 56, y + 15.5, 'bold 12.5px Georgia, serif', '#3A2A08', 'center');
+  const grad = ctx.createLinearGradient(x - 8, y, x - 8, y + 26);
+  grad.addColorStop(0, '#F7D98A');
+  grad.addColorStop(1, '#D9A94E');
+  box(ctx, x - 8, y, 128, 26, grad, '#7A5C1E', 2);
+  text(ctx, `${n} · ${label}`, x + 56, y + 19, 'bold 15.5px Georgia, serif', '#3A2A08', 'center');
+}
+
+function statusPill(ctx, cx, cy, label, open) {
+  const w = label.length > 5 ? 92 : 76;
+  ctx.fillStyle = open ? '#2E7A34' : '#6E3418';
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, cy - 12, w, 24, 12);
+  ctx.fill();
+  ctx.strokeStyle = open ? '#9AE87E' : '#F0A832';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  text(ctx, label, cx, cy + 5.5, 'bold 15px Georgia, serif', open ? '#E4FFD2' : '#FFD98A', 'center');
 }
 
 function drawLock1(ctx, s, dx = 0) {
   const x = 1072 + dx, y = 128;
-  glow(ctx, x + 56, y + 46, 78, 0.20);
+  glow(ctx, x + 56, y + 62, 104, 0.34);
   boltPlate(ctx, x, y, 1, 'PADLOCK');
-  box(ctx, x + 4, y + 27, 104, 15, '#2A3438', '#0E1418', 2);
-  rivets(ctx, x + 10, y + 34.5, 92, 0, 30);
+  box(ctx, x - 4, y + 30, 120, 17, '#384A54', '#0E1418', 2);
+  rivets(ctx, x + 4, y + 38.5, 104, 0, 30);
   if (s.padlockOpen) {
     // padlock hanging open on its shackle from the left staple, body
     // dropped and swung clear — a shape change that reads at tile size
     ctx.save();
-    ctx.translate(x + 18, y + 42);
+    ctx.translate(x + 16, y + 47);
     ctx.rotate(0.35);
-    ctx.strokeStyle = '#E8BE62'; ctx.lineWidth = 6.4;
-    ctx.beginPath(); ctx.arc(0, 0, 13.5, Math.PI * 0.75, Math.PI * 2.15); ctx.stroke();
-    const body = ctx.createLinearGradient(-16, 0, 16, 0);
-    body.addColorStop(0, '#9A742F');
-    body.addColorStop(0.5, '#E8BE62');
-    body.addColorStop(1, '#8A6420');
-    box(ctx, -16, 10, 32, 30, body, P.brassDark, 2);
+    ctx.strokeStyle = '#F0C86A'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(0, 0, 17, Math.PI * 0.75, Math.PI * 2.15); ctx.stroke();
+    const body = ctx.createLinearGradient(-20, 0, 20, 0);
+    body.addColorStop(0, '#B8893A');
+    body.addColorStop(0.5, '#F7D98A');
+    body.addColorStop(1, '#9A742F');
+    box(ctx, -20, 13, 40, 38, body, P.brassDark, 2.4);
     ctx.fillStyle = '#241708';
-    ctx.beginPath(); ctx.arc(0, 23, 4.2, 0, Math.PI * 2); ctx.fill();
-    rect(ctx, -2, 25, 4, 7, '#241708');
+    ctx.beginPath(); ctx.arc(0, 29, 5.4, 0, Math.PI * 2); ctx.fill();
+    rect(ctx, -2.5, 32, 5, 9, '#241708');
     ctx.restore();
-    text(ctx, 'OPEN', x + 78, y + 72, 'bold 15px Georgia, serif', '#A8E88A', 'center');
+    statusPill(ctx, x + 72, y + 76, 'OPEN', true);
   } else {
-    ctx.strokeStyle = '#E8BE62'; ctx.lineWidth = 6.4;
-    ctx.beginPath(); ctx.arc(x + 56, y + 56, 15, Math.PI, 0); ctx.stroke();
-    const body = ctx.createLinearGradient(x + 37, 0, x + 75, 0);
-    body.addColorStop(0, '#9A742F');
-    body.addColorStop(0.5, '#E8BE62');
-    body.addColorStop(1, '#8A6420');
-    box(ctx, x + 37, y + 56, 38, 32, body, P.brassDark, 2);
-    rect(ctx, x + 37, y + 56, 38, 5, 'rgba(255,243,196,0.5)');
+    ctx.strokeStyle = '#F0C86A'; ctx.lineWidth = 8.4;
+    ctx.beginPath(); ctx.arc(x + 56, y + 66, 19, Math.PI, 0); ctx.stroke();
+    const body = ctx.createLinearGradient(x + 31, 0, x + 81, 0);
+    body.addColorStop(0, '#B8893A');
+    body.addColorStop(0.5, '#F7D98A');
+    body.addColorStop(1, '#9A742F');
+    box(ctx, x + 31, y + 66, 50, 42, body, '#7A5C1E', 2.4);
+    rect(ctx, x + 31, y + 66, 50, 6, 'rgba(255,243,196,0.55)');
     ctx.fillStyle = '#241708';
-    ctx.beginPath(); ctx.arc(x + 56, y + 69, 4.6, 0, Math.PI * 2); ctx.fill();
-    rect(ctx, x + 54, y + 71, 4, 8, '#241708');
+    ctx.beginPath(); ctx.arc(x + 56, y + 83, 6, 0, Math.PI * 2); ctx.fill();
+    rect(ctx, x + 53.5, y + 86, 5, 10, '#241708');
+    statusPill(ctx, x + 56, y + 126, 'LOCKED', false);
   }
 }
 
 // Lock 2: a keyed bolt — brass keyway, sliding bolt bar, no digit grid.
 function drawBoltLock(ctx, s, dx = 0) {
   const x = 1064 + dx, y = 292;
-  glow(ctx, x + 64, y + 74, 92, 0.20);
+  glow(ctx, x + 64, y + 74, 116, 0.34);
   boltPlate(ctx, x + 8, y, 2, 'BOLT');
   const iron = ctx.createLinearGradient(x, 0, x + 128, 0);
-  iron.addColorStop(0, '#1C262C');
-  iron.addColorStop(0.5, '#2C3A42');
-  iron.addColorStop(1, '#161E24');
-  box(ctx, x, y + 27, 128, 101, iron, '#05090C', 2);
-  box(ctx, x + 3, y + 30, 122, 95, null, s.boltOpen ? 'rgba(127,191,106,0.65)' : 'rgba(217,169,78,0.45)', 1.5);
+  iron.addColorStop(0, '#2C3A42');
+  iron.addColorStop(0.5, '#42565F');
+  iron.addColorStop(1, '#24323A');
+  box(ctx, x, y + 30, 128, 98, iron, '#05090C', 2.4);
+  box(ctx, x + 3, y + 33, 122, 92, null, s.boltOpen ? 'rgba(154,232,126,0.95)' : 'rgba(239,192,94,0.85)', 3);
   rivets(ctx, x + 9, y + 36, 110, 83, 36);
   // bolt slot, then the bar in it: shot right into the far guide when
   // locked; drawn back short and green when open, the empty slot and
   // the empty far guide showing — the same open language as Lock 3
   box(ctx, x + 8, y + 44, 112, 19, '#0B100C', '#05090C', 1.5);
   if (s.boltOpen) {
-    box(ctx, x + 10, y + 46, 44, 15, '#7FBF6A', P.brassDark, 1.5);
-    rect(ctx, x + 10, y + 46, 44, 3.4, 'rgba(255,243,196,0.45)');
+    box(ctx, x + 10, y + 46, 44, 15, '#8EDB74', P.brassDark, 1.5);
+    rect(ctx, x + 10, y + 46, 44, 3.4, 'rgba(255,243,196,0.5)');
   } else {
     const bar = ctx.createLinearGradient(0, y + 44, 0, y + 63);
-    bar.addColorStop(0, '#7E97A2');
-    bar.addColorStop(0.5, '#4C606A');
-    bar.addColorStop(1, '#2E3E46');
+    bar.addColorStop(0, '#A8C2CC');
+    bar.addColorStop(0.5, '#6E8A96');
+    bar.addColorStop(1, '#42565F');
     box(ctx, x + 36, y + 44, 84, 19, bar, '#0E1418', 2);
   }
   box(ctx, x + 8, y + 40, 15, 27, P.steelDark, '#0E1418', 1.5);
   box(ctx, x + 105, y + 40, 15, 27, P.steelDark, '#0E1418', 1.5);
   // keyway escutcheon; its ring turns green once the bolt is drawn
-  ctx.fillStyle = P.brass;
-  ctx.beginPath(); ctx.arc(x + 64, y + 90, 16, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = s.boltOpen ? '#7FBF6A' : P.brassDark; ctx.lineWidth = 2.5; ctx.stroke();
+  const esc = ctx.createRadialGradient(x + 58, y + 76, 2, x + 64, y + 82, 20);
+  esc.addColorStop(0, '#F7D98A');
+  esc.addColorStop(1, '#C49A42');
+  ctx.fillStyle = esc;
+  ctx.beginPath(); ctx.arc(x + 64, y + 82, 19, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = s.boltOpen ? '#9AE87E' : '#7A5C1E'; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = '#241708';
-  ctx.beginPath(); ctx.arc(x + 64, y + 86, 4.6, 0, Math.PI * 2); ctx.fill();
-  rect(ctx, x + 61.5, y + 88, 5, 11, '#241708');
-  if (s.boltOpen) {
-    // green check disc + OPEN, matching Lock 3's badge
-    ctx.fillStyle = '#7FBF6A';
-    ctx.beginPath(); ctx.arc(x + 36, y + 119, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#0A2E1E'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x + 32.5, y + 119); ctx.lineTo(x + 35, y + 121.5); ctx.lineTo(x + 40, y + 116);
-    ctx.stroke();
-    text(ctx, 'OPEN', x + 72, y + 122, 'bold 15px Georgia, serif', '#A8E88A', 'center');
-  } else {
-    text(ctx, 'key', x + 64, y + 121, 'bold 12px Georgia, serif', P.dawn, 'center');
-  }
+  ctx.beginPath(); ctx.arc(x + 64, y + 77, 5.4, 0, Math.PI * 2); ctx.fill();
+  rect(ctx, x + 61.5, y + 80, 5, 12, '#241708');
+  if (s.boltOpen) statusPill(ctx, x + 64, y + 115, 'OPEN', true);
+  else statusPill(ctx, x + 64, y + 115, 'LOCKED', false);
 }
 
 // Lock 3: the door dial bolt — three ring windows and a pull bar. The
@@ -1554,61 +1583,65 @@ function drawBoltLock(ctx, s, dx = 0) {
 // with clear air between the windows, the names and the pinned row.
 function drawLock3(ctx, s, dx = 0) {
   const x = 1072 + dx, y = 462;
-  glow(ctx, x + 56, y + 66, 86, 0.20);
+  glow(ctx, x + 56, y + 66, 112, 0.34);
   boltPlate(ctx, x, y, 3, 'DIAL');
   const iron = ctx.createLinearGradient(x - 8, 0, x + 120, 0);
-  iron.addColorStop(0, '#1C262C');
-  iron.addColorStop(0.5, '#2C3A42');
-  iron.addColorStop(1, '#161E24');
-  box(ctx, x - 8, y + 25, 128, 87, iron, '#05090C', 2);
-  box(ctx, x - 5, y + 28, 122, 81, null, s.dialBoltOpen ? 'rgba(127,191,106,0.65)' : 'rgba(217,169,78,0.45)', 1.5);
+  iron.addColorStop(0, '#2C3A42');
+  iron.addColorStop(0.5, '#42565F');
+  iron.addColorStop(1, '#24323A');
+  box(ctx, x - 8, y + 28, 128, 94, iron, '#05090C', 2.4);
+  box(ctx, x - 5, y + 31, 122, 88, null, s.dialBoltOpen ? 'rgba(154,232,126,0.95)' : 'rgba(239,192,94,0.85)', 3);
   const glyphs = ['EMBER', 'ASH', 'TIDE'];
   glyphs.forEach((g, i) => {
     const wx = 1080 + dx + i * 34, wy = 490;
     const d = s.doorDial[i];
-    box(ctx, wx, wy, 30, 22, s.boltOpen ? '#0B100C' : '#1A2226', '#05090C', 1.5);
-    box(ctx, wx, wy, 30, 22, null, s.dialBoltOpen ? 'rgba(127,191,106,0.8)' : s.boltOpen ? 'rgba(217,169,78,0.4)' : 'rgba(157,179,172,0.25)', 1);
-    text(ctx, d === null ? '—' : String(d), wx + 15, wy + 17, 'bold 18px "Courier New", monospace', s.boltOpen ? '#FFC35C' : '#6E7E76', 'center');
-    text(ctx, g, wx + 15, wy + 35, 'bold 9px Georgia, serif', P.cream, 'center');
+    box(ctx, wx, wy, 30, 26, s.boltOpen ? '#0B100C' : '#222E34', '#05090C', 1.5);
+    box(ctx, wx, wy, 30, 26, null, s.dialBoltOpen ? 'rgba(154,232,126,0.95)' : s.boltOpen ? 'rgba(239,192,94,0.8)' : 'rgba(180,200,190,0.45)', 2);
+    text(ctx, d === null ? '—' : String(d), wx + 15, wy + 20, 'bold 21px "Courier New", monospace', s.boltOpen ? '#FFD06A' : '#93A89C', 'center');
+    text(ctx, g, wx + 15, wy + 38, 'bold 9.5px Georgia, serif', P.cream, 'center');
   });
   // pull bar in its slot: shot right when locked, retracted left with
   // the empty slot showing when the bolt is drawn
-  box(ctx, x + 10, y + 86, 92, 17, '#0B100C', '#05090C', 1.5);
+  box(ctx, x + 10, y + 98, 92, 17, '#0B100C', '#05090C', 1.5);
   const px = s.dialBoltOpen ? x + 12 : x + 38;
-  box(ctx, px, y + 88, 62, 13, s.dialBoltOpen ? '#7FBF6A' : P.brass, P.brassDark, 1.5);
-  rect(ctx, px, y + 88, 62, 3.4, 'rgba(255,243,196,0.45)');
-  if (s.dialBoltOpen) {
-    ctx.fillStyle = '#7FBF6A';
-    ctx.beginPath(); ctx.arc(x + 30, y + 77, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#0A2E1E'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x + 26.5, y + 77); ctx.lineTo(x + 29, y + 79.5); ctx.lineTo(x + 34, y + 74);
-    ctx.stroke();
-    text(ctx, 'OPEN', x + 64, y + 82, 'bold 15px Georgia, serif', '#A8E88A', 'center');
-  } else {
-    text(ctx, s.boltOpen ? 'pull' : 'pinned', x + 56, y + 80, 'bold 11.5px Georgia, serif', P.dawn, 'center');
-  }
+  box(ctx, px, y + 100, 62, 13, s.dialBoltOpen ? '#8EDB74' : P.brass, P.brassDark, 1.5);
+  rect(ctx, px, y + 100, 62, 3.4, 'rgba(255,243,196,0.5)');
+  if (s.dialBoltOpen) statusPill(ctx, x + 56, y + 82, 'OPEN', true);
+  else statusPill(ctx, x + 56, y + 82, s.boltOpen ? 'PULL' : 'PINNED', false);
 }
 
 // Moonlight shaft from the window, lamp warmth, and a vignette that
 // presses the corners down — the unease is in the edges.
 function drawLightAndVignette(ctx, s) {
+  // moonlight shaft falling from the window across desk and rug
   ctx.save();
-  ctx.globalAlpha = 0.05;
-  ctx.fillStyle = '#BFD8D2';
+  ctx.globalAlpha = 0.12;
+  ctx.fillStyle = '#CFE8E0';
   ctx.beginPath();
-  ctx.moveTo(120, 106);
-  ctx.lineTo(360, 106);
-  ctx.lineTo(560, 640);
-  ctx.lineTo(240, 640);
+  ctx.moveTo(96, 106);
+  ctx.lineTo(392, 106);
+  ctx.lineTo(640, 640);
+  ctx.lineTo(280, 640);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.07;
+  ctx.beginPath();
+  ctx.moveTo(150, 106);
+  ctx.lineTo(330, 106);
+  ctx.lineTo(540, 640);
+  ctx.lineTo(340, 640);
   ctx.closePath(); ctx.fill();
   ctx.restore();
-  glow(ctx, 240, 428, 170, 0.10); // banker's lamp spill
-  glow(ctx, 667, 300, 330, 0.07); // hanging lamp body of light
-  const v = ctx.createRadialGradient(640, 380, 340, 640, 400, 860);
+  glow(ctx, 240, 428, 190, 0.16); // banker's lamp spill
+  glow(ctx, 667, 300, 380, 0.13); // hanging lamp body of light
+  glow(ctx, 341, 352, 170, 0.12); // poster pool
+  glow(ctx, 687, 229, 150, 0.11); // tide table pool
+  glow(ctx, 956, 128, 140, 0.11); // clock pool
+  glow(ctx, 93, 555, 150, 0.12); // logbooks pool
+  glow(ctx, 1128, 360, 280, 0.14); // lock column pool
+  const v = ctx.createRadialGradient(640, 380, 420, 640, 400, 900);
   v.addColorStop(0, 'rgba(2,8,10,0)');
-  v.addColorStop(0.72, 'rgba(2,8,10,0.10)');
-  v.addColorStop(1, 'rgba(2,8,10,0.46)');
+  v.addColorStop(0.78, 'rgba(2,8,10,0.04)');
+  v.addColorStop(1, 'rgba(2,8,10,0.20)');
   rect(ctx, 0, 58, 1280, 678, v);
 }
 
